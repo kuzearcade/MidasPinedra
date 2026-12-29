@@ -1,0 +1,7 @@
+# MidasPinedra: layouts for MiSTer's pads, which all reach the game as "MiSTer gamepad" (2, 3 ...),
+# laid out as the player mapped them in MiSTer's menu. mpbuild puts these lines above Midas's own,
+# so the first one seeds a new pad. run.ini's PAD_PROFILE picks one by name for every pad.
+# MiSTer N64: a real N64 pad's C buttons are buttons, which MiSTer can't map onto the right stick,
+# so each C button also works from a spare button: C-up Y, C-left X, C-down L3, C-right R3.
+MiSTer Dual Stick | name~MiSTer gamepad | stick_x=leftx+; stick_y=lefty-; look_x=rightx+; look_y=righty-; move_up=dpup; move_down=dpdown; move_left=dpleft; move_right=dpright; z=righttrigger; r=lefttrigger; start=start; reload=x; use=a; prev_weapon=leftshoulder; next_weapon=rightshoulder; prev_inventory=y; next_inventory=b; crouch_toggle=leftstick,rightstick; watch_prev=leftshoulder; watch_next=rightshoulder; watch_objectives=back; zoom_in=lefty-,dpup; zoom_out=lefty+,dpdown; menu_accept=a; menu_back=b
+MiSTer N64 | name~MiSTer gamepad, n64 | stick_x=leftx+; stick_y=lefty-; a=a; b=b; z=lefttrigger,righttrigger; start=start; l=leftshoulder; r=rightshoulder; c_up=righty-,y; c_down=righty+,leftstick; c_left=rightx-,x; c_right=rightx+,rightstick; dpad_up=dpup; dpad_down=dpdown; dpad_left=dpleft; dpad_right=dpright

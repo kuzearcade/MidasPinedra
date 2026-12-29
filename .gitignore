@@ -1,0 +1,19 @@
+# Clean-room boundary: none of these may ever be committed.
+# User-supplied inputs (ROM, Midas sources) and everything derived from them.
+/n64_roms/
+/midas/
+# Local work folder: the readable patch source, optional test extras and backups (may hold Midas text).
+/local/
+*.z64
+*.n64
+*.v64
+*.rom
+baserom*
+/build/
+/work/
+/dist/
+/out/
+# Claude Code's machine-local settings
+.claude/settings.local.json
+__pycache__/
+*.pyc

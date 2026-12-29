@@ -1,0 +1,4 @@
+#!/bin/sh
+# MidasPinedra build tool: ./mpbuild build --rom <your GE (USA) ROM> --midas <Project Midas zip>
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here/tool${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m mpbuild "$@"

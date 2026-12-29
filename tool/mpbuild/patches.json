@@ -1,0 +1,3355 @@
+{
+ "format": 1,
+ "patches": [
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "8ef9effcc7e695edfbadb545",
+    "len": 94,
+    "sha": "351bd4d56ca89b6795bc20bc"
+   },
+   "new": [
+    "/* mpbuild: repeated rectangles. The 2D layer draws outlined text as nine copies of each glyph a\n * pixel apart; a rectangle that follows another with nothing between them (same texture\n * coordinates, size and tile, so the same state) copies that one's six vertices, moved, instead\n * of running the triangle path again. MP_RECTFAST=0 turns it off. */\n",
+    [
+     0,
+     6
+    ],
+    " int mp_rr_on = -1;\n",
+    [
+     0,
+     6
+    ],
+    " const Gfx* mp_rr_cmd = nullptr;\n",
+    [
+     0,
+     6
+    ],
+    " uint32_t mp_rr_frame = 0, mp_rr_vid = 0, mp_rr_tris = 0, mp_rr_tile = 0, mp_rr_cur_tile = 0;\n",
+    [
+     0,
+     6
+    ],
+    " size_t mp_rr_pos = 0, mp_rr_len = 0;\n",
+    [
+     0,
+     6
+    ],
+    " float mp_rr_key[10];\n",
+    [
+     0,
+     6
+    ],
+    " unsigned long long mp_rr_hits = 0, mp_rr_full = 0;\n",
+    [
+     0,
+     94
+    ]
+   ],
+   "note": "mpbuild: repeated rectangles (outlined text in the 2D layer) copy the previous rectangle's vertices instead of running the triangle path again."
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "58e443627edba2732b798552",
+    "len": 77,
+    "sha": "f1fb8aa9d5abaf692b32bd4b"
+   },
+   "new": [
+    [
+     0,
+     77
+    ],
+    "    mp_rr_cur_tile = tile; /* mpbuild: repeated rectangles */\n"
+   ],
+   "note": "mpbuild: repeated rectangles (outlined text in the 2D layer) copy the previous rectangle's vertices instead of running the triangle path again."
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "e55d1c2901e36c3666411a2a",
+    "len": 207,
+    "sha": "428d0591c3db9e94cd171a0e"
+   },
+   "new": [
+    "    /* mpbuild: repeated rectangle (see mp_rr_on) */\n    {\n        extern uint32_t num_dls;\n        if (mp_rr_on < 0) { const char* e = getenv(\"MP_RECTFAST\"); mp_rr_on = !(e != NULL && e[0] == '0'); }\n        const bool rr_texrect = mp_rr_on && roc_cur_cmd != nullptr && (roc_cur_cmd->words.w0 >> 24) == (uint32_t)(uint8_t)G_TEXRECT\n                                && roc_capturing == nullptr;\n        float key[10] = { lrxf - ulxf, lryf - ulyf, ul->u, ul->v, ll->u, ll->v, lr->u, lr->v, ur->u, ur->v };\n        if (rr_texrect && mp_rr_cmd != nullptr && roc_cur_cmd == mp_rr_cmd + 3 && mp_rr_frame == num_dls\n            && mp_rr_tile == mp_rr_cur_tile && buf_vbo_len == mp_rr_pos + mp_rr_len && buf_vbo_num_tris == mp_rr_tris\n            && mp_vid_count == mp_rr_vid && buf_vbo_len + mp_rr_len + BUF_VBO_TRI_FLOATS_MAX <= BUF_VBO_FLOATS && buf_vbo_num_tris + 2 < BUF_VBO_DECAL_TRIS && memcmp(key, mp_rr_key, sizeof(key)) == 0) {\n            const size_t stride = mp_rr_len / 6;\n            const float dx = ulxf - buf_vbo[mp_rr_pos];\n            const float dyv = (gfx_rapi->get_clip_parameters().invert_y ? -ulyf : ulyf) - buf_vbo[mp_rr_pos + 1];\n            float* dst = buf_vbo + buf_vbo_len;\n            memcpy(dst, buf_vbo + mp_rr_pos, mp_rr_len * sizeof(float));\n            for (int k = 0; k < 6; k++) { dst[k * stride] += dx; dst[k * stride + 1] += dyv; }\n            mp_rr_pos = buf_vbo_len;\n            buf_vbo_len += mp_rr_len;\n            for (int k = 0; k < 6; k++) { if (mp_vid_count < MP_VID_MAX) mp_vid[mp_vid_count] = mp_vid_count; mp_vid_count++; }\n            mp_vid_floats = buf_vbo_len;\n            mp_memo_tag++;\n            buf_vbo_num_tris += 2;\n            ge_flush_origin = 1u;\n            roc_stat_tri_origin[1] += 2;\n            mp_rr_cmd = roc_cur_cmd; mp_rr_tris = buf_vbo_num_tris; mp_rr_vid = mp_vid_count;\n            mp_rr_hits++;\n            rsp.geometry_mode = geometry_mode_saved;\n            rdp.viewport = viewport_saved;\n            rdp.viewport_or_scissor_changed = ",
+    [
+     20,
+     24
+    ],
+    ";\n            if (cycle_type == G_CYC_COPY) rdp.other_mode_h = saved_other_mode_h;\n            return;\n        }\n        const size_t pos0 = buf_vbo_len;\n        const uint32_t tris0 = buf_vbo_num_tris, vid0 = mp_vid_count;\n    ",
+    [
+     0,
+     26
+    ],
+    "    ",
+    [
+     26,
+     107
+    ],
+    "    ",
+    [
+     107,
+     184
+    ],
+    "    ",
+    [
+     184,
+     207
+    ],
+    "        mp_rr_cmd = nullptr;\n        if (rr_texrect) mp_rr_full++;\n        if (rr_texrect && buf_vbo_num_tris == tris0 + 2 && mp_vid_count == vid0 + 6 && buf_vbo_len > pos0\n            && (buf_vbo_len - pos0) % 6 == 0 && buf_vbo[pos0] == ulxf) {\n            mp_rr_cmd = roc_cur_cmd; mp_rr_frame = num_dls; mp_rr_tile = mp_rr_cur_tile;\n            mp_rr_pos = pos0; mp_rr_len = buf_vbo_len - pos0; mp_rr_tris = buf_vbo_num_tris; mp_rr_vid = mp_vid_count;\n            memcpy(mp_rr_key, key, sizeof(key));\n        }\n        if (mp_rr_on && (mp_rr_hits + mp_rr_full) > 0 && ((mp_rr_hits + mp_rr_full) % 200000ull) == 0)\n            fprintf(stderr, \"mp-gfx: repeated rectangles copied %llu of %llu\\n\", mp_rr_hits, mp_rr_hits + mp_rr_full);\n    }\n"
+   ],
+   "note": "mpbuild: repeated rectangles (outlined text in the 2D layer) copy the previous rectangle's vertices instead of running the triangle path again."
+  },
+  {
+   "file": "7b9c699aead7ac48ec597440",
+   "at": {
+    "line": "15ea4011ef2fbabd4641121a",
+    "len": 69,
+    "sha": "15ea4011ef2fbabd4641121a"
+   },
+   "new": [
+    [
+     0,
+     42
+    ],
+    " o",
+    [
+     42,
+     59
+    ],
+    "{ /* mpbuild: GCC 10",
+    [
+     60,
+     68
+    ],
+    "ed == bug */\n        return texture_addr == o.texture_addr && palette_addrs[0] == o.palette_addrs[0] &&\n               palette_addrs[1] == o.palette_addrs[1] && fmt == o.fmt && siz == o.siz &&\n               palette_index == o.palette_index && line_size_bytes == o.line_size_bytes &&\n               size_bytes == o.size_bytes && palette_sum == o.palette_sum &&\n               masks == o.masks && maskt == o.maskt;\n    }"
+   ],
+   "note": "mpbuild: repeated rectangles (outlined text in the 2D layer) copy the previous rectangle's vertices instead of running the triangle path again."
+  },
+  {
+   "file": "6dc5936c5dc69388ff1db1cd",
+   "at": {
+    "line": "8f2b20a9c312d22ee37542e7",
+    "len": 39,
+    "sha": "603f3db576f6619dda055215"
+   },
+   "new": [
+    "    if (getenv(\"MP_SEGV_REPORT\") == NULL)",
+    [
+     3,
+     38
+    ],
+    " /* mpbuild: SDK reporter */\n"
+   ],
+   "note": "On ARM, glibc's backtrace() finds no frames, so Midas's handler prints nothing useful and replaces the SDK's segv_report.so (which logs PC and LR). MP_SEGV_REPORT=1 leaves the fault to the preloaded reporter."
+  },
+  {
+   "file": "b27d149eb7727bf6df886bae",
+   "at": {
+    "line": "9a1f671b9ad895904ce09e80",
+    "len": 30,
+    "sha": "9a1f671b9ad895904ce09e80"
+   },
+   "new": [
+    "        extern float ",
+    [
+     16,
+     20
+    ],
+    "(float); /* mpbuild: ABI (no prototype in scope) */\n",
+    [
+     0,
+     30
+    ]
+   ],
+   "note": "2. tanf without a prototype: the argument goes as a double in d0 and the result is read from r0 (sky concavity)."
+  },
+  {
+   "file": "4481ab1710475772334ea2de",
+   "at": {
+    "line": "e9b565492b04475a0290d763",
+    "len": 41,
+    "sha": "001ff37f2b4325b49e452bc3"
+   },
+   "op": "f32protos",
+   "lead": "/* mpbuild: ABI - prototypes of the float-returning functions this file calls (generated by the build) */\n",
+   "note": "ABI: float-returning functions called with no prototype in scope get one"
+  },
+  {
+   "file": "bf99886c63e2550218bd2fe0",
+   "at": {
+    "line": "1e258076b154c8a5a3303fe0",
+    "len": 52,
+    "sha": "b622bb7d430db95c18dbfc4f"
+   },
+   "new": [
+    [
+     0,
+     38
+    ],
+    "    { extern void mp_render_thread_pin(void); mp_render_thread_pin(); } /* mpbuild: core 1 */\n",
+    [
+     38,
+     52
+    ]
+   ],
+   "note": "Render thread: put it on core 1 (gfx_pinedra.cpp mp_render_thread_pin) once it owns GL."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "5cd82340d6c5a551c33dba88",
+    "len": 27,
+    "sha": "497b5ebc7f4b957b8e79a54d"
+   },
+   "new": [
+    [
+     0,
+     27
+    ],
+    "/* mpbuild: vertex reuse for the Pinedra backend. A vertex used by several triangles of a run of\n * consecutive triangle commands under one state is computed once and copied after that, and the\n * backend is told which vertices are copies (mp_vid_live: per vertex of the batch, the index of\n * the vertex it is a copy of, or its own), so it needn't hash and compare them. MP_VMEMO=0: off. */\n#define MP_VID_MAX (BUF_VBO_FLOATS / 4) /* a vertex is 4 floats at least */\nextern \"C\" { const uint32_t* mp_vid_live = nullptr; }\n",
+    [
+     0,
+     6
+    ],
+    " uint32_t mp_vid[MP_VID_MAX];\n",
+    [
+     0,
+     6
+    ],
+    " uint32_t mp_vid_count = 0;    /* vertices gfx_sp_tri1 put in buf_vbo */\n",
+    [
+     0,
+     6
+    ],
+    " ",
+    [
+     7,
+     13
+    ],
+    " mp_vid_floats = 0;     /* ",
+    [
+     14,
+     25
+    ],
+    " as gfx_sp_tri1 left it */\n",
+    [
+     0,
+     6
+    ],
+    " uint32_t mp_memo_tag = 1;     /* bumped whenever an earlier vertex may no longer match */\n",
+    [
+     0,
+     6
+    ],
+    " const Gfx* mp_memo_cmd = nullptr;\n",
+    [
+     0,
+     6
+    ],
+    " int mp_memo_on = -1;\n",
+    [
+     0,
+     6
+    ],
+    " uint32_t mp_memo_slot_tag[MAX_VERTICES + 4], mp_memo_slot_pos[MAX_VERTICES + 4],\n    mp_memo_slot_len[MAX_VERTICES + 4], mp_memo_slot_vid[MAX_VERTICES + 4];\n"
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "2760d9df9de518fa5f38969e",
+    "len": 154,
+    "sha": "ab3970afba0c0fe80f921ccb"
+   },
+   "new": [
+    "        mp_vid_live = (mp_vid_floats == ",
+    [
+     42,
+     53
+    ],
+    " && mp_vid_count == ",
+    [
+     55,
+     71
+    ],
+    " * 3 && mp_vid_count <= MP_VID_MAX)\n            ? mp_vid : nullptr; /* mpbuild: vertex reuse */\n",
+    [
+     0,
+     82
+    ],
+    "mp_vid_live = nullptr;\n        ",
+    [
+     82,
+     137
+    ],
+    "mp_vid_count = 0; mp_vid_floats = 0; mp_memo_tag++;\n        ",
+    [
+     137,
+     154
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "5a0dfe01e3f9e1e4a9591fd6",
+    "len": 64,
+    "sha": "b8170b297378f02e078fd8a8"
+   },
+   "new": [
+    [
+     0,
+     64
+    ],
+    "    mp_vid_count = 0; mp_vid_floats = 0; mp_memo_tag++; /* mpbuild: vertex reuse */\n"
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "79a5316694aacbdd13ddb1f5",
+    "len": 169,
+    "sha": "cfb884a8c0d614517b198146"
+   },
+   "new": [
+    [
+     0,
+     62
+    ],
+    "\n    if (ts_recompute) mp_memo_tag++; /* mpbuild: vertex reuse */",
+    [
+     62,
+     169
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "e01cabb6cc43a72d55b45d97",
+    "len": 82,
+    "sha": "85566747476f8175f9956578"
+   },
+   "new": [
+    "    /* mpbuild: vertex reuse. Only within a run of adjacent triangle commands (any other command\n     * may change a vertex or the state), with no per-triangle inputs (detail fraction, sky q,\n     * rectangles) and not while a room is captured (its offsets come from the first vertex). */\n    const uint32_t mp_vid0 = mp_vid_count;\n    if (mp_memo_on < 0) { const char* e = getenv(\"MP_VMEMO\"); mp_memo_on = !(e != NULL && e[0] == '0'); }\n    const bool mp_memo_use = mp_memo_on && !is_rect && !ge_detf_on && !ge_sky_pixdiv_active && roc_capturing == nullptr;\n    if (!mp_memo_use || (roc_cur_cmd != mp_memo_cmd && roc_cur_cmd != mp_memo_cmd + 1)) mp_memo_tag++;\n    mp_memo_cmd = roc_cur_cmd;\n",
+    [
+     0,
+     33
+    ],
+    "\n        const uint32_t mp_slot = (uint32_t)(",
+    [
+     52,
+     57
+    ],
+    "[i] - rsp.loaded_vertices);\n        if (mp_memo_use && mp_memo_slot_tag[mp_slot] == mp_memo_tag) {\n            const uint32_t mp_n = mp_memo_slot_len[mp_slot];\n            memcpy(buf_vbo + buf_vbo_len, buf_vbo + mp_memo_slot_pos[mp_slot], mp_n * sizeof(",
+    [
+     42,
+     47
+    ],
+    "));\n            buf_vbo_len += mp_n;\n            if (mp_vid_count < MP_VID_MAX) mp_vid[mp_vid_count] = mp_memo_slot_vid[mp_slot];\n            mp_vid_count++;\n            continue;\n        }\n        const uint32_t mp_p0 = (uint32_t)buf_vbo_len;",
+    [
+     33,
+     82
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "ff4d58fb95ad022dab8eac92",
+    "len": 139,
+    "sha": "33413b9a4716faff9e4d1c8c"
+   },
+   "new": [
+    [
+     0,
+     53
+    ],
+    "\n        mp_memo_slot_tag[mp_slot] = mp_memo_tag; /* mpbuild: vertex reuse */\n        mp_memo_slot_pos[mp_slot] = mp_p0;\n        mp_memo_slot_len[mp_slot] = (uint32_t)buf_vbo_len - mp_p0;\n        mp_memo_slot_vid[mp_slot] = mp_vid_count;\n        if (mp_vid_count < MP_VID_MAX) mp_vid[mp_vid_count] = mp_vid_count;\n        mp_vid_count++;",
+    [
+     53,
+     139
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "62982705e184fb258180e4e7",
+    "len": 92,
+    "sha": "72aa7b9bc9d6237603009c62"
+   },
+   "new": [
+    [
+     0,
+     85
+    ],
+    "mp_vid_count = mp_vid0; mp_vid_floats = ",
+    [
+     8,
+     19
+    ],
+    "; mp_memo_tag++; /* mpbuild: vertex reuse */\n        ",
+    [
+     85,
+     91
+    ],
+    ";"
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "f635383ec481456bdfe5b433",
+    "len": 57,
+    "sha": "20059815eaa9ac475c864411"
+   },
+   "new": [
+    [
+     0,
+     50
+    ],
+    "mp_vid_count = mp_vid0; mp_vid_floats = ",
+    [
+     12,
+     23
+    ],
+    "; mp_memo_tag++; /* mpbuild: vertex reuse */\n            ",
+    [
+     50,
+     56
+    ],
+    ";"
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "034b2dd1c1408a3d4a9d3c3c",
+    "len": 68,
+    "sha": "a50c05c1bb365a53f860871d"
+   },
+   "new": [
+    [
+     0,
+     48
+    ],
+    "mp_vid_floats = buf_vbo_len; /* mpbuild: vertex reuse */\n    ",
+    [
+     48,
+     68
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "5b9b5ac1c8e3254bd3b108ac",
+    "len": 40,
+    "sha": "5b9b5ac1c8e3254bd3b108ac"
+   },
+   "new": [
+    "/* mpbuild: a room's draws for the Pinedra backend, which prepares them on its second core\n * (gfx_pinedra.cpp, MP_RETMT); weak, so other backends build without them */\nextern void mp_ret_room(int n, const int* desc, const float* mvp, const float (*fx)[4], const uint32_t* cull,\n                        const float (*decal)[4]) __attribute__((weak));\nextern void mp_ret_room_end(void) __attribute__((weak));\n",
+    [
+     0,
+     40
+    ]
+   ],
+   "note": "Room draws prepared on the second core (gfx_pinedra.cpp, MP_RETMT): the room cache hands the backend a room's draw list before drawing it, and says when the room is done."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "8c816397a293b89f60517396",
+    "len": 260,
+    "sha": "7daf8d664b71a8f127b81f5b"
+   },
+   "new": [
+    "    if (mp_ret_room) { /* mpbuild: ",
+    [
+     155,
+     158
+    ],
+    " same fx and decal as ",
+    [
+     155,
+     158
+    ],
+    " loop below works ",
+    [
+     231,
+     234
+    ],
+    " */\n        int nd = 0, dsc[64];\n        float dfx[64][4], ddec[64][4];\n        uint32_t dcull[64];\n        ",
+    [
+     4,
+     7
+    ],
+    " (",
+    [
+     9,
+     15
+    ],
+    " di = 0; di < r.",
+    [
+     31,
+     36
+    ],
+    ".",
+    [
+     37,
+     41
+    ],
+    "() && nd < 64; di++) {\n            ",
+    [
+     61,
+     66
+    ],
+    " ",
+    [
+     67,
+     74
+    ],
+    "& d = r.",
+    [
+     31,
+     36
+    ],
+    "[di];\n            if (d.",
+    [
+     107,
+     110
+    ],
+    " || d.",
+    [
+     116,
+     119
+    ],
+    " || d.",
+    [
+     125,
+     130
+    ],
+    ".",
+    [
+     131,
+     138
+    ],
+    " >= 2) continue;\n            dsc[nd] = d.gpu_desc;\n            dfx[nd][0] = fixup[0]; dfx[nd][1] = fixup[1];\n            dfx[nd][2] = d.z01 ? 0.5f : 1.0f; dfx[nd][3] = d.z01 ? 0.5f : 0.0f;\n            dcull[nd] = d.cull_mode;\n            ddec[nd][0] = d.dec_pull ? d.dec_pull_b * d.dec_pull_k : 0.0f;\n            ddec[nd][1] = d.dec_pull ? d.dec_pull_k : 0.0f;\n            ddec[nd][2] = d.dec_pull ? 4.0f * d.dec_pull_k : 0.0f;\n            ddec[nd][3] = 0.0f;\n            nd++;\n        }\n        mp_ret_room(nd, dsc, mvp, dfx, dcull, ddec);\n    }\n",
+    [
+     0,
+     260
+    ]
+   ],
+   "note": "Room draws prepared on the second core (gfx_pinedra.cpp, MP_RETMT): the room cache hands the backend a room's draw list before drawing it, and says when the room is done."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "321be5891c2ed8b96f380b16",
+    "len": 125,
+    "sha": "8e7d303dc3ee8baa2fcc2e61"
+   },
+   "new": [
+    [
+     0,
+     42
+    ],
+    "\n    if (mp_ret_room_end) mp_ret_room_end(); /* mpbuild */",
+    [
+     42,
+     125
+    ]
+   ],
+   "note": "Room draws prepared on the second core (gfx_pinedra.cpp, MP_RETMT): the room cache hands the backend a room's draw list before drawing it, and says when the room is done."
+  },
+  {
+   "file": "f2937ff8a40dec640dd30686",
+   "at": {
+    "line": "63d357c9ee53e646c9a16526",
+    "len": 46,
+    "sha": "301044123164d7670386c62c"
+   },
+   "new": [
+    "/* mpbuild: depth of first-person model rendering (the wrappers patches.json adds); GE_ROCFP=0\n * keeps those on the interpreter (cached, the renderer recaptures a gun-DL part whose contents\n * changed) */\nstatic ",
+    [
+     33,
+     36
+    ],
+    " s_PartCacheBlock = 0, s_AllowFp = -1;\nvoid portPartCacheBlock(",
+    [
+     33,
+     36
+    ],
+    " d)\n{\n    s_PartCacheBlock += d;\n}\n\n",
+    [
+     0,
+     46
+    ]
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "f2937ff8a40dec640dd30686",
+   "at": {
+    "line": "5eec24a1820478c57fe9158d",
+    "len": 48,
+    "sha": "5eec24a1820478c57fe9158d"
+   },
+   "new": [
+    [
+     0,
+     21
+    ],
+    "!",
+    [
+     21,
+     44
+    ],
+    "0'); /* mpbuild: on, first-person models excepted */\n        e = getenv(\"GE_ROCFP\");\n        s_AllowFp = !(e != ",
+    [
+     27,
+     31
+    ],
+    " && e[0] == '0');"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "f2937ff8a40dec640dd30686",
+   "at": {
+    "line": "f2c830f6eeeedfd5eb8ad7af",
+    "len": 31,
+    "sha": "9518cb904f16f836853089c7"
+   },
+   "new": [
+    [
+     0,
+     19
+    ],
+    "(",
+    [
+     19,
+     30
+    ],
+    " || (s_PartCacheBlock > 0 && !s_AllowFp)))"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "9248fe566bb556bd68519d6a",
+   "at": {
+    "line": "812d8fadd4a46a6d82e0df5d",
+    "len": 49,
+    "sha": "eea96a6cec042e3366fd4c8f"
+   },
+   "new": [
+    "/* mpbuild: first-person models (gun, hands, watch) stay off the part cache (roc_hooks.c) */\nextern ",
+    [
+     0,
+     4
+    ],
+    " portPartCacheBlock(s32 d);\nstatic ",
+    [
+     0,
+     4
+    ],
+    " mp_fp_gun(",
+    [
+     35,
+     38
+    ],
+    " **",
+    [
+     41,
+     47
+    ],
+    ");\n",
+    [
+     0,
+     49
+    ],
+    "{ portPartCacheBlock(1); mp_fp_gun(",
+    [
+     41,
+     47
+    ],
+    "); portPartCacheBlock(-1); }\nstatic ",
+    [
+     0,
+     4
+    ],
+    " mp_fp_gun(",
+    [
+     35,
+     38
+    ],
+    " **",
+    [
+     41,
+     47
+    ],
+    ")\n"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "9248fe566bb556bd68519d6a",
+   "at": {
+    "line": "82b4867d38b6c6556010c6c3",
+    "len": 107,
+    "sha": "0917f97f1d20543934e8c574"
+   },
+   "new": [
+    "/* mpbuild: first-person models (gun, hands, watch) stay off the part cache (roc_hooks.c) */\nextern void portPartCacheBlock(",
+    [
+     87,
+     90
+    ],
+    " d);\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watchitem(",
+    [
+     0,
+     3
+    ],
+    " *",
+    [
+     54,
+     57
+    ],
+    ", ",
+    [
+     59,
+     67
+    ],
+    " ",
+    [
+     68,
+     74
+    ],
+    ", ",
+    [
+     76,
+     80
+    ],
+    " *",
+    [
+     82,
+     85
+    ],
+    ", ",
+    [
+     87,
+     90
+    ],
+    " ",
+    [
+     91,
+     95
+    ],
+    ", ",
+    [
+     87,
+     90
+    ],
+    " ",
+    [
+     101,
+     105
+    ],
+    ");\n",
+    [
+     0,
+     107
+    ],
+    "{ ",
+    [
+     0,
+     3
+    ],
+    " * r; portPartCacheBlock(1); r = mp_fp_watchitem(",
+    [
+     54,
+     57
+    ],
+    ", ",
+    [
+     68,
+     74
+    ],
+    ", ",
+    [
+     82,
+     85
+    ],
+    ", ",
+    [
+     91,
+     95
+    ],
+    ", ",
+    [
+     101,
+     105
+    ],
+    "); portPartCacheBlock(-1); return r; }\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watchitem(",
+    [
+     0,
+     3
+    ],
+    " *",
+    [
+     54,
+     57
+    ],
+    ", ",
+    [
+     59,
+     67
+    ],
+    " ",
+    [
+     68,
+     74
+    ],
+    ", ",
+    [
+     76,
+     80
+    ],
+    " *",
+    [
+     82,
+     85
+    ],
+    ", ",
+    [
+     87,
+     90
+    ],
+    " ",
+    [
+     91,
+     95
+    ],
+    ", ",
+    [
+     87,
+     90
+    ],
+    " ",
+    [
+     101,
+     105
+    ],
+    ")\n"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "9248fe566bb556bd68519d6a",
+   "at": {
+    "line": "a0da3286666a3607eef9bcc9",
+    "len": 147,
+    "sha": "9ff2b9fb15b1be6f1f207e73"
+   },
+   "new": [
+    "/* mpbuild: first-person models (gun, hands, watch) stay off the part cache (roc_hooks.c) */\nextern void portPartCacheBlock(",
+    [
+     52,
+     55
+    ],
+    " d);\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watchcont(",
+    [
+     0,
+     3
+    ],
+    "* ",
+    [
+     32,
+     35
+    ],
+    ", ",
+    [
+     37,
+     41
+    ],
+    "* ",
+    [
+     43,
+     50
+    ],
+    ", ",
+    [
+     52,
+     55
+    ],
+    " ",
+    [
+     56,
+     65
+    ],
+    ", ",
+    [
+     67,
+     71
+    ],
+    " ",
+    [
+     72,
+     86
+    ],
+    ", ",
+    [
+     88,
+     112
+    ],
+    "* ",
+    [
+     114,
+     129
+    ],
+    ", s8* ",
+    [
+     135,
+     145
+    ],
+    ");\n",
+    [
+     0,
+     147
+    ],
+    "{ ",
+    [
+     0,
+     3
+    ],
+    " * r; portPartCacheBlock(1); r = mp_fp_watchcont(",
+    [
+     32,
+     35
+    ],
+    ", ",
+    [
+     43,
+     50
+    ],
+    ", ",
+    [
+     56,
+     65
+    ],
+    ", ",
+    [
+     72,
+     86
+    ],
+    ", ",
+    [
+     114,
+     129
+    ],
+    ", ",
+    [
+     135,
+     145
+    ],
+    "); portPartCacheBlock(-1); return r; }\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watchcont(",
+    [
+     0,
+     3
+    ],
+    "* ",
+    [
+     32,
+     35
+    ],
+    ", ",
+    [
+     37,
+     41
+    ],
+    "* ",
+    [
+     43,
+     50
+    ],
+    ", ",
+    [
+     52,
+     55
+    ],
+    " ",
+    [
+     56,
+     65
+    ],
+    ", ",
+    [
+     67,
+     71
+    ],
+    " ",
+    [
+     72,
+     86
+    ],
+    ", ",
+    [
+     88,
+     112
+    ],
+    "* ",
+    [
+     114,
+     129
+    ],
+    ", s8* ",
+    [
+     135,
+     145
+    ],
+    ")\n"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "a84b1db03734b041a902a988",
+   "at": {
+    "line": "59402850e313073aa5d90e8d",
+    "len": 35,
+    "sha": "2540de177f65d6bf778d1c0f"
+   },
+   "new": [
+    "/* mpbuild: first-person models (gun, hands, watch) stay off the part cache (roc_hooks.c) */\nextern void portPartCacheBlock(s32 d);\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watch(",
+    [
+     0,
+     3
+    ],
+    " *",
+    [
+     30,
+     33
+    ],
+    ");\n",
+    [
+     0,
+     35
+    ],
+    "{ ",
+    [
+     0,
+     3
+    ],
+    " * r; portPartCacheBlock(1); r = mp_fp_watch(",
+    [
+     30,
+     33
+    ],
+    "); portPartCacheBlock(-1); return r; }\nstatic ",
+    [
+     0,
+     3
+    ],
+    " * mp_fp_watch(",
+    [
+     0,
+     3
+    ],
+    " *",
+    [
+     30,
+     33
+    ],
+    ")\n"
+   ],
+   "note": "Model parts drawn through gun-DL nodes (most props and vehicles, and the first-person gun, hands and watch) go to the GPU part cache. Retained first-person models once replayed stale geometry around pause, watch and weapon switches; the content check below recaptures them. GE_ROCFP=0 keeps the first-person ones on the interpreter, GE_ROCGUN=0 all gun-DL parts."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "2d58b04bf170c04d6b5f4b0b",
+    "len": 108,
+    "sha": "ddb0ee7327d804c2f5747db8"
+   },
+   "new": [
+    [
+     0,
+     105
+    ],
+    "    uint32_t mp_chash = 0; /* mpbuild: parts: mp_part_chash at capture */\n    uint32_t mp_nrecap = 0; /* mpbuild: recaptures; past three ",
+    [
+     42,
+     45
+    ],
+    " part stays on ",
+    [
+     42,
+     45
+    ],
+    " ",
+    [
+     81,
+     92
+    ],
+    " */\n};\n\n/* mpbuild: ",
+    [
+     42,
+     45
+    ],
+    " start of a part's list (256 bytes) and vertices (512 bytes) */\nstatic inline uint32_t mp_part_chash(",
+    [
+     16,
+     21
+    ],
+    " void* dl, ",
+    [
+     16,
+     21
+    ],
+    " void* vtx) {\n    uint32_t h = 0x811C9DC5u;\n    ",
+    [
+     16,
+     21
+    ],
+    " uint32_t* p = (",
+    [
+     16,
+     21
+    ],
+    " uint32_t*)dl;\n    for (int i = 0; i < 64; i++) h = (h ^ p[i]) * 0x01000193u;\n    p = (",
+    [
+     16,
+     21
+    ],
+    " uint32_t*)vtx;\n    for (int i = 0; i < 128; i++) h = (h ^ p[i]) * 0x01000193u;\n    return h;\n}\nstatic uint32_t mp_part_rechash = 0;\n"
+   ],
+   "note": "A gun-DL part is keyed by addresses another model can reuse (a weapon switch can load the next gun where the last one was): the renderer hashes the start of its list and vertices at capture and recaptures it when they differ."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "329ead7de73ae4352258b3e6",
+    "len": 118,
+    "sha": "ec0d0472a6b70504bdda2f99"
+   },
+   "new": [
+    "        if (rr != ",
+    [
+     18,
+     25
+    ],
+    " && rr->",
+    [
+     33,
+     37
+    ],
+    " == 1 && rr->",
+    [
+     50,
+     55
+    ],
+    " == 2 && rr->vtx == (const void*)segmentPointers[5] &&\n            mp_part_chash(rr->dl, rr->vtx) != rr->mp_chash) { /* mpbuild: contents changed under the key */\n            if (mp_part_rechash++ < 32)\n                fprintf(stderr, \"ge: roc: part dl=%p vtx=%p changed under its key: recaptured\\n\", (const void*)rr->dl, rr->vtx);\n            roc_release_data(*rr);\n            rr->",
+    [
+     50,
+     55
+    ],
+    " = ++rr->mp_nrecap > 3 ? 3 : 1; /* mpbuild: a part that keeps changing (a firing gun) is not cached */\n        }\n",
+    [
+     0,
+     118
+    ]
+   ],
+   "note": "A gun-DL part is keyed by addresses another model can reuse (a weapon switch can load the next gun where the last one was): the renderer hashes the start of its list and vertices at capture and recaptures it when they differ."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "c0ab03a6e7e226704b7a8bc9",
+    "len": 63,
+    "sha": "108235efee1f8ecb1153b28a"
+   },
+   "new": [
+    [
+     0,
+     63
+    ],
+    "            if (rr->kind == 1) rr->mp_chash = mp_part_chash(rr->dl, rr->vtx); /* mpbuild */\n"
+   ],
+   "note": "A gun-DL part is keyed by addresses another model can reuse (a weapon switch can load the next gun where the last one was): the renderer hashes the start of its list and vertices at capture and recaptures it when they differ."
+  },
+  {
+   "file": "c6c4dd53350749bc11f5e438",
+   "at": {
+    "line": "ce098b0a1e70889e57face78",
+    "len": 110,
+    "sha": "5041a09d03ffd62e72250c36"
+   },
+   "new": [
+    "    { extern void mpBotPad(s32 ",
+    [
+     22,
+     25
+    ],
+    ", OSContPad *",
+    [
+     27,
+     30
+    ],
+    "); mpBotPad(",
+    [
+     22,
+     25
+    ],
+    ", ",
+    [
+     27,
+     30
+    ],
+    "); } /* mpbuild: GE_MPBOTS */\n",
+    [
+     0,
+     110
+    ]
+   ],
+   "note": "4-player bot soak harness (overlay port/src/mp_bots.c, GE_MPBOTS=1): drives every pad."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "4c2586cefdfe89f0e05da526",
+    "len": 33,
+    "sha": "04b725f05b4db7494d1e6591"
+   },
+   "new": [
+    [
+     0,
+     6
+    ],
+    " ",
+    [
+     7,
+     15
+    ],
+    " mp_walk_seen, mp_walk_run; /* diag: commands met during part walks, and run by the handlers */\n",
+    [
+     0,
+     33
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "6ec812747026efd92567ed2b",
+    "len": 65,
+    "sha": "11014c1e964a4427380e544d"
+   },
+   "new": [
+    [
+     0,
+     47
+    ],
+    "mp_walk_seen++;\n            ",
+    [
+     47,
+     65
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "043682422de82509caf65ecc",
+    "len": 59,
+    "sha": "15184d7e9106d1dfa6cb718c"
+   },
+   "new": [
+    [
+     0,
+     39
+    ],
+    "if (roc_walk != nullptr) mp_walk_run++;\n        ",
+    [
+     39,
+     59
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "6c71a4d64aadf9317301d8e7",
+    "len": 91,
+    "sha": "6c71a4d64aadf9317301d8e7"
+   },
+   "new": [
+    [
+     0,
+     61
+    ],
+    "walks: met %u run %u) (",
+    [
+     61,
+     89
+    ],
+    ", mp_walk_seen, mp_walk_run);\n            mp_walk_seen = mp_walk_run = 0;"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "125b5afebb7c346a617f9e8b",
+    "len": 102,
+    "sha": "905314996f6baa39a4f3e5d9"
+   },
+   "new": [
+    [
+     0,
+     100
+    ],
+    "    std::vector<const Gfx*> mp_pmet;  /* ",
+    [
+     31,
+     38
+    ],
+    ": compiled walk: ",
+    [
+     63,
+     66
+    ],
+    " commands ",
+    [
+     63,
+     66
+    ],
+    " recorded walk met */\n    std::vector<",
+    [
+     4,
+     12
+    ],
+    "> mp_pmetw0;  /* ... their w0 then */\n    std::vector<const Gfx*> mp_pdl;   /* ... its G_DL commands */\n    std::vector<const Gfx*> mp_pdlt;  /* ... and ",
+    [
+     63,
+     66
+    ],
+    " lists they led to */\n    std::vector<const Gfx*> mp_psrc;  /* ",
+    [
+     63,
+     66
+    ],
+    " commands ",
+    [
+     63,
+     66
+    ],
+    " program runs */\n    std::vector<Gfx> mp_prog;         /* their words, refreshed at each run, G_ENDDL last */\n    bool mp_pready = false, mp_pdisabled = false;\n    ",
+    [
+     4,
+     12
+    ],
+    " mp_pfails = 0;\n};"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "78e2462afeac63953acd6295",
+    "len": 83,
+    "sha": "78e2462afeac63953acd6295"
+   },
+   "new": [
+    [
+     0,
+     83
+    ],
+    "\n/* mpbuild: compiled part walks (MP_PARTPROG, off unless =1; slower on the two outdoor stages measured). A part's first clean walk records what\n * it met (every command's w0, every G_DL's resolved target) and what it ran. A render-mode word\n * (othermode range, combine, texture) that a later one in the same walk overwrites is left out:\n * the captured draws carry their own state and nothing in the walk reads those words, and the\n * state after the walk is the same. Later replays check the record (the same words and targets\n * mean the walk would go the same way) and run only the program: no texture loads, no G_DL\n * recursion, no triangle that issues nothing. A failed check drops the program (a walk records\n * it again); a part that fails three times keeps walking. */\n",
+    [
+     0,
+     6
+    ],
+    " inline void *seg_addr(",
+    [
+     7,
+     15
+    ],
+    " w1); /* with the interpreter (gfx_interp.inl) */\n",
+    [
+     0,
+     6
+    ],
+    " void gfx_run_dl(Gfx* cmd);\n",
+    [
+     0,
+     6
+    ],
+    " int mp_prog_on = -1;\n",
+    [
+     0,
+     6
+    ],
+    " RocRoom* mp_rec = nullptr;     /* the part whose walk is being recorded */\n",
+    [
+     0,
+     6
+    ],
+    " bool mp_rec_bad = false;\n",
+    [
+     0,
+     6
+    ],
+    " bool mp_prog_active = false;   /* a program is running: each triangle in it issues the next draw */\n",
+    [
+     0,
+     6
+    ],
+    " ",
+    [
+     7,
+     15
+    ],
+    " mp_prog_runs, mp_prog_fails, mp_prog_built, mp_prog_cmds, mp_prog_met, mp_prog_elided;\n",
+    [
+     0,
+     6
+    ],
+    " void mp_prog_drop(RocRoom& r) {\n    r.mp_pmet.clear(); r.mp_pmetw0.clear(); r.mp_pdl.clear(); r.mp_pdlt.clear(); r.mp_psrc.clear(); r.mp_prog.clear();\n    r.mp_pready = false;\n}\n",
+    [
+     0,
+     6
+    ],
+    " void mp_rec_finish(RocRoom& r, bool clean) {\n    mp_rec = nullptr;\n    if (!clean || mp_rec_bad || r.mp_psrc.empty()) { mp_prog_drop(r); return; }\n    std::vector<const Gfx*> keep;\n    keep.reserve(r.mp_psrc.size());\n    ",
+    [
+     7,
+     15
+    ],
+    " seen[64];\n    int nseen = 0;\n    for (size_t i = r.mp_psrc.size(); i-- > 0;) {\n        const Gfx* c = r.mp_psrc[i];\n        const ",
+    [
+     7,
+     15
+    ],
+    " op = c->words.w0 >> 24;\n        ",
+    [
+     7,
+     15
+    ],
+    " key = 0;\n        if (op == (uint8_t)G_SETOTHERMODE_H || op == (uint8_t)G_SETOTHERMODE_L) key = c->words.w0 & 0xff00ffffu;\n        else if (op == (uint8_t)G_SETCOMBINE || op == (uint8_t)G_TEXTURE) key = op << 24;\n        if (key != 0) {\n            int s = 0;\n            while (s < nseen && seen[s] != key) s++;\n            if (s < nseen) { mp_prog_elided++; continue; }\n            if (nseen < 64) seen[nseen++] = key;\n        }\n        keep.push_back(c);\n    }\n    std::reverse(keep.begin(), keep.end());\n    r.mp_psrc.swap(keep);\n    r.mp_prog.resize(r.mp_psrc.size() + 1);\n    r.mp_pready = true;\n    mp_prog_built++;\n}\n/* true: the program ran (the walk's draws are issued); false: walk the list (and maybe record) */\n",
+    [
+     0,
+     6
+    ],
+    " bool mp_prog_try(RocRoom& r) {\n    if (mp_prog_on < 0) {\n        const char* e = getenv(\"MP_PARTPROG\");\n        mp_prog_on = (e && e[0] == '1');\n        fprintf(stderr, \"mp-gfx: compiled part walks %s (MP_PARTPROG=1 turns them on)\\n\", mp_prog_on ? \"on\" : \"off\");\n    }\n    if (mp_rec != nullptr && mp_rec != &r) { mp_prog_drop(*mp_rec); mp_rec = nullptr; } /* a recording that never ended */\n    if (!mp_prog_on || r.passthrough || r.mp_pdisabled) return false;\n    if (!r.mp_pready) {\n        if (mp_rec == nullptr) { mp_prog_drop(r); mp_rec = &r; mp_rec_bad = false; }\n        return false;\n    }\n    const size_t nm = r.mp_pmet.size();\n    for (size_t i = 0; i < nm; i++) {\n        if (r.mp_pmet[i]->words.w0 != r.mp_pmetw0[i]) goto bad;\n    }\n    for (size_t i = 0; i < r.mp_pdl.size(); i++) {\n        if ((const Gfx*)seg_addr(r.mp_pdl[i]->words.w1) != r.mp_pdlt[i]) goto bad;\n    }\n    {\n        const size_t n = r.mp_psrc.size();\n        Gfx* p = r.mp_prog.data();\n        for (size_t i = 0; i < n; i++) p[i] = *r.mp_psrc[i];\n        p[n].words.w0 = (uintptr_t)((",
+    [
+     7,
+     15
+    ],
+    ")(uint8_t)G_ENDDL << 24);\n        p[n].words.w1 = 0;\n        mp_prog_active = true;\n        gfx_run_dl(p);\n        mp_prog_active = false;\n        mp_prog_runs++;\n        mp_prog_cmds += (",
+    [
+     7,
+     15
+    ],
+    ")n;\n        mp_prog_met += (",
+    [
+     7,
+     15
+    ],
+    ")nm;\n        return true;\n    }\nbad:\n    mp_prog_fails++;\n    mp_prog_drop(r);\n    if (++r.mp_pfails >= 3) r.mp_pdisabled = true;\n    return false;\n}\n"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "47627d360a411b3470c8551c",
+    "len": 65,
+    "sha": "2cb69186c1340597913e129f"
+   },
+   "new": [
+    [
+     0,
+     65
+    ],
+    "\n    mp_prog_drop(r); /* mpbuild */\n    r.mp_pfails = 0;\n    r.mp_pdisabled = ",
+    [
+     58,
+     63
+    ],
+    ";\n    if (mp_rec == &r) mp_rec = nullptr;"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "ec64549469ff0d2c2e66724d",
+    "len": 138,
+    "sha": "1ef22a9076f6841f2b01713f"
+   },
+   "new": [
+    [
+     0,
+     42
+    ],
+    "(mp_prog_active || ",
+    [
+     42,
+     81
+    ],
+    ") {\n        if (mp_rec == &r) r.mp_psrc.push_back(",
+    [
+     77,
+     80
+    ],
+    "); /* mpbuild */",
+    [
+     83,
+     138
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "12c293ca145c4e7a61fd411d",
+    "len": 39,
+    "sha": "0f8c52861c2b2c3b68bdaaa5"
+   },
+   "new": [
+    [
+     0,
+     39
+    ],
+    "    if (mp_rec == &r) mp_rec_finish(r, roc_walk == &r && roc_walk_next == r.draws.size()); /* mpbuild */\n"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "c8ccc194c2f6c2a7af584393",
+    "len": 138,
+    "sha": "3f9df47e2a5280c7bb4c536b"
+   },
+   "new": [
+    [
+     0,
+     31
+    ],
+    " %u; programs: runs %u fails %u built %u ",
+    [
+     8,
+     12
+    ],
+    " %u ",
+    [
+     21,
+     24
+    ],
+    " %u elided",
+    [
+     31,
+     92
+    ],
+    ", mp_prog_runs, mp_prog_fails, mp_prog_built, mp_prog_cmds, mp_prog_met, mp_prog_elided",
+    [
+     92,
+     138
+    ],
+    "\n            mp_prog_runs = mp_prog_fails = mp_prog_built = mp_prog_cmds = mp_prog_met = mp_prog_elided = 0;"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "6ec812747026efd92567ed2b",
+    "len": 62,
+    "sha": "00e0fb2554dba114538ad35d"
+   },
+   "new": [
+    [
+     0,
+     62
+    ],
+    "\n            if (mp_rec != ",
+    [
+     24,
+     31
+    ],
+    " && mp_rec == ",
+    [
+     12,
+     20
+    ],
+    ") { mp_rec->mp_pmet.push_back(cmd); mp_rec->mp_pmetw0.push_back((uint32_t)cmd->words.w0); }"
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "a3098c49a2c9dbf2196fa904",
+    "len": 120,
+    "sha": "1eb5dcc399766286b8e9e21f"
+   },
+   "new": [
+    [
+     0,
+     45
+    ],
+    "\n                    if (mp_rec != nullptr && mp_rec == ",
+    [
+     21,
+     29
+    ],
+    ") mp_rec->mp_psrc.push_back(",
+    [
+     68,
+     71
+    ],
+    "); /* mpbuild */",
+    [
+     45,
+     120
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "043682422de82509caf65ecc",
+    "len": 78,
+    "sha": "5cbc2d3bb84fffaeb267d7b3"
+   },
+   "new": [
+    "        if (mp_rec != ",
+    [
+     55,
+     62
+    ],
+    " && mp_rec == ",
+    [
+     43,
+     51
+    ],
+    ") { /* mpbuild: what the recorded walk runs */\n            if (",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_DL) { mp_rec->mp_pdl.push_back(cmd); mp_rec->mp_pdlt.push_back((const Gfx*)seg_addr(cmd->words.w1)); }\n            else if (",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_ENDDL || ",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_PORTCACHE_EXT) {}\n            else if (",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_TEXRECT || ",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_TEXRECTFLIP || ",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_RDPHALF_1 ||\n                     ",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_RDPHALF_2 || ",
+    [
+     20,
+     26
+    ],
+    " == (uint8_t)G_RDPHALF_CONT) mp_rec_bad = true;\n            else mp_rec->mp_psrc.push_back(cmd);\n        }\n",
+    [
+     0,
+     78
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "667b8a5373f8b85c298118c4",
+    "len": 161,
+    "sha": "92fb1e5b3b796b397b5eb49c"
+   },
+   "new": [
+    [
+     0,
+     85
+    ],
+    "if (!mp_prog_try(*rr)) ",
+    [
+     85,
+     104
+    ],
+    " /* mpbuild: a compiled walk, or the walk */",
+    [
+     104,
+     161
+    ]
+   ],
+   "note": "mpbuild: compiled part walks (MP_PARTPROG) and the walk command counters in the GE_ROCSTATS dl line."
+  },
+  {
+   "file": "6ad82b7c7444a9f2d2811df7",
+   "at": {
+    "line": "45e117c3443c72a521111968",
+    "len": 63,
+    "sha": "11f39b9a5d446b6fb403306b"
+   },
+   "new": [
+    [
+     0,
+     61
+    ],
+    "    /* mpbuild: headless determinism runs: the replay's tick, then the state hash (mp_statehash.c) */\n    extern ",
+    [
+     22,
+     26
+    ],
+    " portInputRecTick(",
+    [
+     22,
+     26
+    ],
+    ");\n    extern ",
+    [
+     22,
+     26
+    ],
+    " mpStateHashTick(",
+    [
+     22,
+     26
+    ],
+    ");\n    portInputRecTick();\n    mpStateHashTick();\n}\n"
+   ],
+   "note": "mpbuild: determinism runs on the headless builds (GE_INPUTPLAY + GE_STATEHASH=N): the replay's tick and pad, and the state hash (overlay port/src/mp_statehash.c)."
+  },
+  {
+   "file": "804154020502123b84609930",
+   "at": {
+    "line": "7df945ec484f46dfc667079b",
+    "len": 53,
+    "sha": "52fcdf9058f8ab3bfd27d764"
+   },
+   "new": [
+    [
+     0,
+     46
+    ],
+    "    { extern void portInputRecPad(OSContPad *pad); portInputRecPad(&",
+    [
+     30,
+     34
+    ],
+    "[0]); } /* mpbuild: GE_INPUTPLAY headless */\n#",
+    [
+     47,
+     52
+    ],
+    "\n"
+   ],
+   "note": "mpbuild: determinism runs on the headless builds (GE_INPUTPLAY + GE_STATEHASH=N): the replay's tick and pad, and the state hash (overlay port/src/mp_statehash.c)."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "125b5afebb7c346a617f9e8b",
+    "len": 100,
+    "sha": "9aa09fe925cf37b00df63498"
+   },
+   "new": [
+    [
+     0,
+     40
+    ],
+    "gun-DL parts: content variants made for this list */\n    uint8_t mp_why = 3; /* ",
+    [
+     31,
+     38
+    ],
+    ": the stats origin of an uncacheable ",
+    [
+     67,
+     71
+    ],
+    "'s triangles (why it was refused) */\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "9cc7d583d7eeeab22e124895",
+    "len": 37,
+    "sha": "1063353928ef7a55786b4c13"
+   },
+   "new": [
+    [
+     0,
+     37
+    ],
+    [
+     0,
+     6
+    ],
+    " uint8_t mp_bad_origin = 3; /* mpbuild: why the capture in progress was refused (stats origin) */\n",
+    [
+     0,
+     6
+    ],
+    " ",
+    [
+     7,
+     15
+    ],
+    " mp_var_new, mp_var_hit, mp_var_full;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "7286dd7f1ad4f9a2f28777df",
+    "len": 62,
+    "sha": "57eb177c76e1bbd36df3d5a1"
+   },
+   "new": [
+    [
+     0,
+     62
+    ],
+    "    mp_bad_origin = 3;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "6b26da489c820da16ec146dc",
+    "len": 76,
+    "sha": "3e4381050c5d42f2e3144b80"
+   },
+   "new": [
+    [
+     0,
+     76
+    ],
+    "        mp_bad_origin = 10;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "8bcf3a45c77c8c910b18047f",
+    "len": 67,
+    "sha": "94cdfff898a9fdb96cbfa444"
+   },
+   "new": [
+    [
+     0,
+     67
+    ],
+    "                mp_bad_origin = 13;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "1ebd96b092b160baa82a67d1",
+    "len": 127,
+    "sha": "ae628ee4905cf8a8807d3ca1"
+   },
+   "new": [
+    [
+     0,
+     127
+    ],
+    "            mp_bad_origin = 12;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "b8e34b56caf4f8e62900ec60",
+    "len": 74,
+    "sha": "56608190d956db59b9c751cf"
+   },
+   "new": [
+    [
+     0,
+     74
+    ],
+    "            mp_bad_origin = 11;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "b18fdfcb2f8b539c091236e2",
+    "len": 77,
+    "sha": "8c89eb06dc8d8145ba240629"
+   },
+   "new": [
+    [
+     0,
+     77
+    ],
+    "        r.mp_why = mp_bad_origin;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "584408cb7da680e9dbc60245",
+   "at": {
+    "line": "1746ba054f2b285f0b98f0f2",
+    "len": 123,
+    "sha": "c0e8bd9ef78f926d6aaf4599"
+   },
+   "new": [
+    [
+     0,
+     123
+    ],
+    "            roc_trace(\"roc: uncacheable part tris by reason: texgen %u foreign-slot %u rect-slot %u mtx16 %u gun-variants-full %u (the rest: part3) | gun variants new %u used %u full %u (per 300 frames)\",\n                      ",
+    [
+     26,
+     45
+    ],
+    "[10], ",
+    [
+     26,
+     45
+    ],
+    "[11], ",
+    [
+     26,
+     45
+    ],
+    "[12], ",
+    [
+     26,
+     45
+    ],
+    "[13], ",
+    [
+     26,
+     45
+    ],
+    "[9], mp_var_new, mp_var_hit, mp_var_full);\n            mp_var_new = mp_var_hit = mp_var_full = 0;\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "b72fa064feda2935829f636a",
+    "len": 556,
+    "sha": "68524fe3b3afb3713da59a79"
+   },
+   "new": [
+    [
+     0,
+     106
+    ],
+    ") {",
+    [
+     109,
+     121
+    ],
+    " /* ",
+    [
+     175,
+     182
+    ],
+    ": a ",
+    [
+     524,
+     527
+    ],
+    "-DL ",
+    [
+     300,
+     304
+    ],
+    " whose ",
+    [
+     184,
+     192
+    ],
+    " differ from ",
+    [
+     332,
+     335
+    ],
+    " capture (a ",
+    [
+     517,
+     523
+    ],
+    " ",
+    [
+     524,
+     527
+    ],
+    "'s flash,\n             * four players' guns through one buffer): each content is ",
+    [
+     332,
+     335
+    ],
+    " own variant entry, keyed\n             * by ",
+    [
+     207,
+     210
+    ],
+    " content hash; past 8 variants of one list ",
+    [
+     207,
+     210
+    ],
+    " extra ",
+    [
+     184,
+     192
+    ],
+    " run on ",
+    [
+     207,
+     210
+    ],
+    "\n             * interpreter */\n            ",
+    [
+     76,
+     81
+    ],
+    " uint32_t ch =",
+    [
+     121,
+     152
+    ],
+    ";\n            if (ch",
+    [
+     152,
+     171
+    ],
+    [
+     257,
+     274
+    ],
+    [
+     76,
+     81
+    ],
+    " uint64_t ckey = roc_part_v",
+    [
+     211,
+     214
+    ],
+    "(rr->dl, rr->",
+    [
+     68,
+     71
+    ],
+    ", sig ^ ((uint64_t)ch * 0xD6E8FEB86659FD93ull) ^ 1u);\n                RocRoom* v = roc_part_find_key(ckey);\n                if (v == ",
+    [
+     18,
+     25
+    ],
+    ") {\n                    RocRoom* base = roc_part_find(",
+    [
+     369,
+     399
+    ],
+    "        if (base != ",
+    [
+     18,
+     25
+    ],
+    " && base->",
+    [
+     452,
+     461
+    ],
+    " < 8) {\n                        v = roc_part_alloc(rr->dl, rr->",
+    [
+     68,
+     71
+    ],
+    ", ckey",
+    [
+     419,
+     434
+    ],
+    "            if (v != nullptr) {\n                            v->sig = sig;\n                            base",
+    [
+     450,
+     461
+    ],
+    "++;\n                            mp_var_new++;\n                        }\n                    }\n                }\n                if (v != nullptr) {\n                    rr = v;\n                    mp_var_hit++;\n                } else {\n                    mp_var_full++;\n                    rr = nullptr;\n                    ge_tri_origin = 9;\n                }\n            }",
+    [
+     545,
+     556
+    ]
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "60a0af636af1c6d761e290e8",
+    "len": 55,
+    "sha": "9d763d8027b77db825f179ba"
+   },
+   "new": [
+    [
+     0,
+     48
+    ],
+    "rr->mp_why : 2; /* mpbuild: by refusal reason */\n"
+   ],
+   "note": "mpbuild: gun-DL parts whose contents change (firing guns, four players' guns through one buffer) keep a cached variant per content hash instead of dropping to the interpreter after three recaptures; the stats name why uncacheable parts were refused."
+  },
+  {
+   "file": "bb399fb263cee4fd5f542ce8",
+   "at": {
+    "line": "e3211d133d97a1c4f779c3b3",
+    "len": 80,
+    "sha": "57c27bf02a1fccdbe3322f67"
+   },
+   "new": [
+    [
+     0,
+     78
+    ],
+    "    { ",
+    [
+     8,
+     14
+    ],
+    " ",
+    [
+     15,
+     19
+    ],
+    " mpStateHashTick(",
+    [
+     15,
+     19
+    ],
+    "); mpStateHashTick(); } /* mpbuild: GE_STATEHASH */\n}\n"
+   ],
+   "note": "Determinism: the video build hashes the game state once a sim tick too (GE_STATEHASH, overlay port/src/mp_statehash.c)."
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "ba39849f30d7450022e99ff4",
+    "len": 79,
+    "sha": "c5732154bc5444372347d07b"
+   },
+   "new": [
+    [
+     0,
+     79
+    ],
+    "/* mpbuild: triangle-path counters, printed by mp_simprof.c at exit (MP_BENCH runs): 0 triangles\n * past culling, 1 state recomputes, 2 reused vertices, 3 built vertices, 4 rectangle triangles,\n * 5 calls, 6 recomputes under ",
+    [
+     42,
+     45
+    ],
+    " old texture-flag rule. */\nextern \"C\" { unsigned long long mp_tri_stat[16]; }\n/* mpbuild: which command bumped ge_state_serial last before a rect recompute (index: opcode, plus\n * 0x100 = ",
+    [
+     42,
+     45
+    ],
+    " run loop bumped for it, 0x200 = its handler bumped, 0x400 = ",
+    [
+     42,
+     45
+    ],
+    " drawing command's own\n * handler bumped before drawing). Printed with ",
+    [
+     42,
+     45
+    ],
+    " MP_BENCH counters. */\nextern \"C\" { unsigned long long mp_bump_hist[1024]; }\n",
+    [
+     0,
+     6
+    ],
+    " unsigned mp_seen_serial = 0, mp_prev_op = 0, mp_bumper = 0;\n"
+   ],
+   "note": "mpbuild: skip the HW-pacing fill estimate when unread; replay contiguous see-through runs without a copy"
+  },
+  {
+   "file": "77de3f3e444ff97985f6705a",
+   "at": {
+    "line": "5d31a390450a786d75ff1cd0",
+    "len": 103,
+    "sha": "8f1be8da95c9ca5d25a9cc0b"
+   },
+   "new": [
+    [
+     0,
+     25
+    ],
+    "\n    /* mpbuild: direct replay. A run of same-state float triangles that are still contiguous in\n     * dxlu_vbo (a unit kept in submission order) draws straight from there instead of being copied\n     * into buf_vbo ",
+    [
+     87,
+     92
+    ],
+    ". Runs ",
+    [
+     53,
+     56
+    ],
+    " sort broke up, or that ",
+    [
+     53,
+     56
+    ],
+    " copy would split, take ",
+    [
+     53,
+     56
+    ],
+    " copy path,\n     * so ",
+    [
+     53,
+     56
+    ],
+    " draws are ",
+    [
+     53,
+     56
+    ],
+    " same. Not with ",
+    [
+     53,
+     56
+    ],
+    " solid-",
+    [
+     98,
+     102
+    ],
+    " passes. MP_DXLUDIRECT=0 turns it off. */\n    static int mp_dxlu_direct = -1;\n    if (mp_dxlu_direct < 0) { const char* e = getenv(\"MP_DXLUDIRECT\"); mp_dxlu_direct = !(e != NULL && e[0] == '0'); }",
+    [
+     25,
+     103
+    ]
+   ],
+   "note": "mpbuild: skip the HW-pacing fill estimate when unread; replay contiguous see-through runs without a copy"
+  },
+  {
+   "file": "77de3f3e444ff97985f6705a",
+   "at": {
+    "line": "7eaccce776d7f6cb0cb51ac8",
+    "len": 195,
+    "sha": "b9e41209c920612822ce112a"
+   },
+   "new": [
+    "        if (mp_dxlu_direct && !core && ",
+    [
+     62,
+     73
+    ],
+    " == 0 && !gfx_ge_sub_hidden && !ge_direct_on) { /* mpbuild: direct replay */\n            const uint32_t max_tris = gfx_buf_decal_state() ? BUF_VBO_DECAL_TRIS - 1 : 2048;\n            uint32_t j = i + 1, len = t->",
+    [
+     27,
+     34
+    ],
+    ", n = 1;\n            bool ok = true;\n            while (j < nsorted) {\n                const uint32_t uj = dxlu_sort_idx[j];\n                const struct DXluTri* u = &dxlu_tris[uj];\n                if (u->state != t->state || u->ret >= 0) break;\n                if (u->",
+    [
+     89,
+     95
+    ],
+    " != t->",
+    [
+     89,
+     95
+    ],
+    " + len || (dxlu_trace_mark[uj >> 5] & (1u << (uj & 31))) ||\n                    len + u->",
+    [
+     27,
+     34
+    ],
+    " > BUF_VBO_FLOATS || n + 1 > max_tris) { ok = false; break; }\n                len += u->",
+    [
+     27,
+     34
+    ],
+    "; n++; j++;\n            }\n            if (ok) {\n                roc_stat_draw_origin[ge_flush_origin & 15u]++;\n                gfx_rapi->draw_triangles(",
+    [
+     75,
+     83
+    ],
+    " + t->",
+    [
+     89,
+     95
+    ],
+    ", len, n);\n                g_PortGfxDraws++;\n                mp_memo_tag++;\n                i = j - 1;\n                continue;\n            }\n        }\n",
+    [
+     0,
+     195
+    ]
+   ],
+   "note": "mpbuild: skip the HW-pacing fill estimate when unread; replay contiguous see-through runs without a copy"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "1aea0a01d4168ff76ea73690",
+    "len": 25,
+    "sha": "8eb4dac419fd4b77a08bc157"
+   },
+   "new": [
+    [
+     0,
+     25
+    ],
+    "    mp_tri_stat[5]++; /* mpbuild: triangle-path counters */\n"
+   ],
+   "note": "mpbuild: triangle-path counters (mp_tri_stat, printed by mp_simprof.c)"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "24d7791ed01416cf7446f889",
+    "len": 65,
+    "sha": "2c0e0fe7b05fce031b581925"
+   },
+   "new": [
+    [
+     0,
+     65
+    ],
+    "    mp_tri_stat[0]++; if (",
+    [
+     8,
+     20
+    ],
+    ") mp_tri_stat[1]++; if (is_rect) mp_tri_stat[4]++; /* ",
+    [
+     40,
+     47
+    ],
+    ": counters */\n"
+   ],
+   "note": "mpbuild: triangle-path counters (mp_tri_stat, printed by mp_simprof.c)"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "39f1db49d051eb13a3ae2083",
+    "len": 71,
+    "sha": "b8629cf3adea942fc9a5e68b"
+   },
+   "new": [
+    [
+     0,
+     71
+    ],
+    "            mp_tri_stat[2]++; /* mpbuild: counters */\n"
+   ],
+   "note": "mpbuild: triangle-path counters (mp_tri_stat, printed by mp_simprof.c)"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "052ee842d92327aabb664681",
+    "len": 54,
+    "sha": "9b2c526c557737e19317c9f7"
+   },
+   "new": [
+    [
+     0,
+     54
+    ],
+    "        mp_tri_stat[3]++; /* mpbuild: counters */\n"
+   ],
+   "note": "mpbuild: triangle-path counters (mp_tri_stat, printed by mp_simprof.c)"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "8a16f4584cf5272c8b5fc6e0",
+    "len": 180,
+    "sha": "baf2eadea125309a2d4f7c3d"
+   },
+   "new": [
+    "    /* mpbuild: a texture-changed flag forces a recompute only for a texture the cached combiner\n     * samples. The recompute clears a slot's flag only when its combiner uses that slot, so a flag\n     * left on slot 1 by single-texture draws made every later triangle recompute (96% of them in\n     * armed four-player). With the ",
+    [
+     73,
+     79
+    ],
+    " and fingerprint unchanged the combiner is unchanged, so an\n     * unused slot cannot matter; a combiner change bumps the ",
+    [
+     73,
+     79
+    ],
+    " and imports as before.\n     * MP_TEXFLAGOLD=1 restores the old rule. */\n    static int mp_texflag_old = -1;\n    if (mp_texflag_old < 0) { ",
+    [
+     4,
+     9
+    ],
+    " char* e = getenv(\"MP_TEXFLAGOLD\"); mp_texflag_old = (e != ",
+    [
+     62,
+     66
+    ],
+    " && e[0] == '1'); }\n",
+    [
+     0,
+     18
+    ],
+    "bas",
+    [
+     26,
+     116
+    ],
+    ";\n    ",
+    [
+     4,
+     9
+    ],
+    " ",
+    [
+     10,
+     14
+    ],
+    " ts_flag_old =",
+    [
+     127,
+     180
+    ],
+    "    ",
+    [
+     4,
+     9
+    ],
+    " ",
+    [
+     10,
+     14
+    ],
+    " ts_flag = mp_texflag_old ? ts_flag_old\n        : (ts.comb != ",
+    [
+     62,
+     66
+    ],
+    " && ((",
+    [
+     128,
+     131
+    ],
+    ".",
+    [
+     132,
+     148
+    ],
+    "[0] && ts.comb->used_textures[0]) || (",
+    [
+     128,
+     131
+    ],
+    ".",
+    [
+     132,
+     148
+    ],
+    "[1] && ts.comb->used_textures[1])));\n    ",
+    [
+     4,
+     9
+    ],
+    " ",
+    [
+     10,
+     14
+    ],
+    " ",
+    [
+     15,
+     27
+    ],
+    " = ts_base || ts_flag;\n    if (ts_base || ts_flag_old) mp_tri_stat[6]++; /* mpbuild: counters (recomputes under the old rule) */\n"
+   ],
+   "note": "mpbuild: unused texture slots no longer defeat the per-triangle state hoist"
+  },
+  {
+   "file": "6c5c4de9132536402d47d23b",
+   "at": {
+    "line": "89f6d663bfe9f9ea9cef11eb",
+    "len": 28,
+    "sha": "626fb023b7aaa30c2987ec2f"
+   },
+   "new": [
+    [
+     0,
+     28
+    ],
+    "/* mpbuild: set by gfx_draw_rectangle around a rect's second triangle, which shares two vertices\n * with the first under the same state. MP_RECTMEMO=0: off. */\n",
+    [
+     0,
+     6
+    ],
+    " bool mp_rect_pair = false;\n",
+    [
+     0,
+     6
+    ],
+    " ",
+    [
+     7,
+     10
+    ],
+    " mp_rect_memo = -1;\n"
+   ],
+   "note": "mpbuild: a rect's second triangle reuses the two vertices it shares with the first, and counters for why 3D triangles miss vertex reuse"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "aba3f679df737983b36b94f3",
+    "len": 54,
+    "sha": "7ab38b6bd6c7d22d0726dcbe"
+   },
+   "new": [
+    [
+     0,
+     43
+    ],
+    "(",
+    [
+     43,
+     52
+    ],
+    "|| mp_rect_pair) &&"
+   ],
+   "note": "mpbuild: a rect's second triangle reuses the two vertices it shares with the first, and counters for why 3D triangles miss vertex reuse"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "2536a390911f4b769f64ffd7",
+    "len": 31,
+    "sha": "0e3cf61feafc5ff63662077d"
+   },
+   "new": [
+    "    if (!is_rect) { /* mpbuild: counters (why a 3D triangle cannot reuse) */\n        if (ge_detf_on || ge_sky_pixdiv_active) mp_tri_stat[7]++;\n        else if (roc_capturing != nullptr) mp_tri_stat[8]++;\n        else if (",
+    [
+     18,
+     29
+    ],
+    " != ",
+    [
+     4,
+     15
+    ],
+    " && ",
+    [
+     18,
+     29
+    ],
+    " != ",
+    [
+     4,
+     15
+    ],
+    " + 1) mp_tri_stat[9]++;\n    } else if (mp_memo_use) mp_tri_stat[10]++;\n",
+    [
+     0,
+     31
+    ]
+   ],
+   "note": "mpbuild: a rect's second triangle reuses the two vertices it shares with the first, and counters for why 3D triangles miss vertex reuse"
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "5c087353501032dada0c77d2",
+    "len": 162,
+    "sha": "d6dc692f066ec08d95c8075b"
+   },
+   "new": [
+    "        if (mp_rect_memo < 0) { const char* e = getenv(\"MP_RECTMEMO\"); mp_rect_memo = !(e != NULL && e[0] == '0'); }\n        mp_memo_tag++; /* mpbuild: rect vertex reuse - nothing from before this rect */\n",
+    [
+     0,
+     89
+    ],
+    "mp_rect_pair = mp_rect_memo != 0;\n        ",
+    [
+     89,
+     162
+    ],
+    "        mp_rect_pair = false;\n"
+   ],
+   "note": "mpbuild: a rect's second triangle reuses the two vertices it shares with the first, and counters for why 3D triangles miss vertex reuse"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "0793a9562f7e560595710bb7",
+    "len": 113,
+    "sha": "3cbe33f7d5bb2e113dd34b60"
+   },
+   "new": [
+    [
+     0,
+     113
+    ],
+    "    if (",
+    [
+     62,
+     69
+    ],
+    " && ",
+    [
+     26,
+     38
+    ],
+    ") { /* ",
+    [
+     92,
+     99
+    ],
+    ": ",
+    [
+     101,
+     109
+    ],
+    " (why a rect recomputes) */\n        if (ts.prg == NULL || ts.serial != ge_state_serial) ",
+    [
+     4,
+     15
+    ],
+    "[11]++; else if (ts.fp != ts_fp) ",
+    [
+     4,
+     15
+    ],
+    "[12]++; else ",
+    [
+     4,
+     15
+    ],
+    "[13]++;\n        if (ts.prg != NULL && ts.serial != ge_state_serial) mp_bump_hist[(ge_state_serial != mp_seen_serial ? (mp_prev_op | 0x400u) : mp_bumper) & 1023u]++; /* ",
+    [
+     92,
+     99
+    ],
+    ": bump attribution */\n    }\n"
+   ],
+   "note": "mpbuild: counters for why a rect recomputes its triangle state"
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "b761b5beae55f58d94dafab3",
+    "len": 79,
+    "sha": "f77aac32a755cf0e8d6d9d39"
+   },
+   "new": [
+    "        if (",
+    [
+     50,
+     65
+    ],
+    " != mp_seen_serial) mp_bumper = mp_prev_op | 0x200u; /* mpbuild: bump attribution */\n",
+    [
+     0,
+     77
+    ],
+    "    mp_bumper = ",
+    [
+     27,
+     33
+    ],
+    " | 0x100u; /* mpbuild: bump attribution */\n        }\n        mp_seen_serial = ",
+    [
+     50,
+     65
+    ],
+    "; mp_prev_op = ",
+    [
+     27,
+     33
+    ],
+    ";\n"
+   ],
+   "note": "mpbuild: attribute ge_state_serial bumps that force rect recomputes"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "1a70635ba5ed9335c6c19b58",
+    "len": 51,
+    "sha": "8e9c2083cbbf04e1c036f979"
+   },
+   "new": [
+    [
+     0,
+     45
+    ],
+    "    /* mpbuild: the rect clamp test's inputs, per slot (rc_on: slots it ran for) */\n        uint32_t rc_on, rc_w[2], rc_h[2];\n        int32_t rc_s[2], rc_t[2];\n    } ts;\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "3336577304743b493137ae74",
+    "len": 88,
+    "sha": "3ddc52532d9fede7794ac501"
+   },
+   "new": [
+    "    /* mpbuild: a textured rect's UV span matters to the derived state only through the clamp test\n     * below (does the span stay inside one copy of the texture), so the fingerprint carries that\n     * test's outcome, run on the inputs the last recompute saw, instead of a hash of the raw span.\n     * Rects that differ only in where they sample then keep the hoisted state. Any change to those\n     * inputs (tile, size, texture) bumps the serial or a used slot's texture flag and recomputes, and\n     * ts.fp is then rebuilt from the fresh inputs. MP_RECTFPOLD=1 (or GE_RECTCLAMPDBG) restores the\n     * raw-span hash. */\n    static int mp_rectfp_old = -1;\n    if (mp_rectfp_old < 0) { ",
+    [
+     4,
+     9
+    ],
+    " char* e = getenv(\"MP_RECTFPOLD\"); mp_rectfp_old = (e != NULL && e[0] == '1') || getenv(\"GE_RECTCLAMPDBG\") != NULL; }\n    auto mp_rect_fp = [&]() -> ",
+    [
+     10,
+     18
+    ],
+    " {\n        if (mp_rectfp_old || !s_RectUvValid) return 0u;\n        ",
+    [
+     10,
+     18
+    ],
+    " b = 512u;\n        for (int i = 0; i < 2; i++) {\n            if ((ts.rc_on & (1u << i)) == 0) continue;\n            if (s_RectUvS0 - ts.rc_s[i] >= -32 && s_RectUvS1 - ts.rc_s[i] <= (int32_t) ts.rc_w[i] * 32 + 32) b |= 1024u << (2 * i);\n            if (s_RectUvT0 - ts.rc_t[i] >= -32 && s_RectUvT1 - ts.rc_t[i] <= (int32_t) ts.rc_h[i] * 32 + 32) b |= 2048u << (2 * i);\n        }\n        return b;\n    };\n   ",
+    [
+     9,
+     88
+    ]
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "48afc64cb31e14ab002f7c05",
+    "len": 25,
+    "sha": "039abc5fbdcd339ebc60fd98"
+   },
+   "new": [
+    [
+     0,
+     24
+    ],
+    " && mp_rectfp_old\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "1462468ed1786746b2079987",
+    "len": 97,
+    "sha": "92eca86023c760a9c1cbe8c8"
+   },
+   "new": [
+    "    const uint32_t mp_fp_norect = ts_fp; /* ",
+    [
+     7,
+     14
+    ],
+    ": rect fingerprint */\n    ts_fp ^= mp_rect_fp(); /* xor: ",
+    [
+     77,
+     80
+    ],
+    " glyph constant above has bits in this range */\n",
+    [
+     0,
+     97
+    ]
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "0bad3f9d92cf04eae0c08462",
+    "len": 47,
+    "sha": "454e6f653ce72769e73ad0f2"
+   },
+   "new": [
+    [
+     0,
+     11
+    ],
+    "\n    ts.rc_on = 0; /* mpbuild: rect fingerprint */",
+    [
+     11,
+     47
+    ]
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "f4ccbb46206083511de3feda",
+    "len": 176,
+    "sha": "3fbbf0b99f0b4d9e69a24272"
+   },
+   "new": [
+    [
+     0,
+     176
+    ],
+    "                    ts.rc_on |= 1u << i; ts.rc_s[i] = s_ofs; ts.rc_t[i] = ",
+    [
+     37,
+     42
+    ],
+    "; /* mpbuild: rect fingerprint */\n                    ts.rc_w[i] = tex_width[i]; ts.rc_h[i] = ",
+    [
+     85,
+     95
+    ],
+    "[i];\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "13c9442d1c6fb00e093e5222",
+    "len": 19,
+    "sha": "4ad320f654a4ed470069e8d8"
+   },
+   "new": [
+    [
+     0,
+     12
+    ],
+    "mp_fp_norect ^ mp_rect_fp(); /* mpbuild: rect fingerprint, from the fresh inputs */\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "f98c5f362fcbed6dd3ef1bcc",
+    "len": 120,
+    "sha": "257aaf322e293a03211d705c"
+   },
+   "new": [
+    [
+     0,
+     43
+    ],
+    "if (",
+    [
+     4,
+     7
+    ],
+    ".",
+    [
+     47,
+     59
+    ],
+    " != ",
+    [
+     62,
+     80
+    ],
+    ") { ",
+    [
+     43,
+     81
+    ],
+    " ge_state_serial++; } /* mpbuild: rect serial */",
+    [
+     81,
+     120
+    ]
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "f98c5f362fcbed6dd3ef1bcc",
+    "len": 83,
+    "sha": "1b59644b6aeda40a507c505d"
+   },
+   "new": [
+    [
+     0,
+     44
+    ],
+    "if (",
+    [
+     4,
+     7
+    ],
+    ".",
+    [
+     48,
+     60
+    ],
+    " != ",
+    [
+     63,
+     81
+    ],
+    ") { ",
+    [
+     44,
+     82
+    ],
+    " ge_state_serial++; } /* mpbuild: rect serial */\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "8b41f012d3a5b466d9803dc3",
+   "at": {
+    "line": "bd7591beb0ec964582aded41",
+    "len": 73,
+    "sha": "ce5d3c952ea269c89c81e7c1"
+   },
+   "new": [
+    [
+     0,
+     31
+    ],
+    " if (",
+    [
+     32,
+     35
+    ],
+    ".",
+    [
+     36,
+     48
+    ],
+    " != ",
+    [
+     51,
+     69
+    ],
+    ") {",
+    [
+     31,
+     70
+    ],
+    " ge_state_serial++; } /* mpbuild: rect serial */\n}\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "b1bd7cede8661cadb27a9514",
+   "at": {
+    "line": "06d29df0dfb1e3217fb98ac8",
+    "len": 85,
+    "sha": "15733bce8c3506a193279118"
+   },
+   "new": [
+    "    if (",
+    [
+     4,
+     7
+    ],
+    ".",
+    [
+     8,
+     20
+    ],
+    " != ",
+    [
+     23,
+     41
+    ],
+    ") {",
+    [
+     3,
+     42
+    ],
+    " ge_state_serial++; } /* mpbuild: rect serial */",
+    [
+     42,
+     85
+    ]
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "661a9dcb30bfd181055e9356",
+   "at": {
+    "line": "ccbf423a837f2988b18451ce",
+    "len": 38,
+    "sha": "0608fcac1cca1e7f82c4bd83"
+   },
+   "new": [
+    [
+     0,
+     6
+    ],
+    [
+     16,
+     37
+    ],
+    " /* mpbuild: not const, the rect serial below edits it at startup */\n/* mpbuild: rect serial. The rectangle commands bumped the serial for every rect, so the\n * first triangle of nearly every HUD/text rect re-derived the whole draw state (759 k per\n * 3000-frame armed match). What they change is either restored before the next command\n * (tile, filter, geometry mode, viewport: identical for the next rect, and a switch to or\n * from 3D changes the fingerprint's rect bits) or set through the value-sensitive combiner\n * setter, whose restore now bumps when it changes the value. MP_RECTHOT=0: bump again. */\n",
+    [
+     0,
+     6
+    ],
+    " struct MpRectHot {\n    MpRectHot() {\n        const char* e = getenv(\"MP_RECTHOT\");\n        if (!(e != NULL && e[0] == '0')) {\n            ",
+    [
+     26,
+     36
+    ],
+    ".op[(uint8_t)G_TEXRECT] = 1; ",
+    [
+     26,
+     36
+    ],
+    ".op[(uint8_t)G_TEXRECTFLIP] = 1; ",
+    [
+     26,
+     36
+    ],
+    ".op[(uint8_t)G_FILLRECT] = 1;\n            ",
+    [
+     26,
+     36
+    ],
+    ".op[(uint8_t)G_TEXRECT_WIDE_EXT] = 1; ",
+    [
+     26,
+     36
+    ],
+    ".op[(uint8_t)G_FILLRECT_WIDE_EXT] = 1;\n        }\n    }\n} mp_rect_hot;\n"
+   ],
+   "note": "mpbuild: rect commands no longer bump the triangle-state serial (combiner restores bump on change) and the hoist fingerprint carries the rect clamp outcome instead of the raw UV span"
+  },
+  {
+   "file": "a272da58d2f80ed3c4c5b04a",
+   "at": {
+    "line": "3d02fbf26dda9f2907aca264",
+    "len": 348,
+    "sha": "4c03912fdd9f439b21c096bb"
+   },
+   "new": [
+    "/* mpbuild: ",
+    [
+     327,
+     330
+    ],
+    " ",
+    [
+     331,
+     338
+    ],
+    " ",
+    [
+     339,
+     344
+    ],
+    ", for ",
+    [
+     327,
+     330
+    ],
+    " Pinedra renderer (gfx_pinedra.cpp fogunit_live) */\n",
+    [
+     163,
+     166
+    ],
+    " mpStageNow(",
+    [
+     0,
+     4
+    ],
+    ")\n{\n    ",
+    [
+     180,
+     186
+    ],
+    " ",
+    [
+     163,
+     166
+    ],
+    " ",
+    [
+     288,
+     298
+    ],
+    ";\n    return ",
+    [
+     288,
+     298
+    ],
+    ";\n}\n\n",
+    [
+     0,
+     348
+    ]
+   ],
+   "note": "mpStageNow(): the running stage, for the Pinedra renderer (per-stage fog-stage choice)"
+  },
+  {
+   "file": "804154020502123b84609930",
+   "at": {
+    "line": "48d6c1bb73cc08ce00739a55",
+    "len": 77,
+    "sha": "61cb0d48f7177369a444df89"
+   },
+   "new": [
+    "        { /* mpbuild: collect the pads' newest input right before it is read. Pinedra's input arrives\n           * through SDL's event pump, which otherwise ran once a frame after this read, so every\n           * press waited a whole extra frame (83 -> 66 ms press to screen). MP_LATEPUMP=0 turns it\n           * off; the render-thread mode keeps the pump on its own thread. */\n            extern void SDL_PumpEvents(void);\n            extern s32 portRenderAsyncActive(void);\n            static int latepump = -1;\n            if (latepump < 0) {\n                const char *e = getenv(\"MP_LATEPUMP\");\n                latepump = !(e != NULL && e[0] == '0');\n            }\n            if (latepump && !portRenderAsyncActive()) {\n                SDL_PumpEvents();\n            }\n        }\n",
+    [
+     0,
+     77
+    ]
+   ],
+   "note": "mpbuild: pump SDL's events just before the controller read, saving a frame of input delay."
+  },
+  {
+   "file": "c6c4dd53350749bc11f5e438",
+   "at": {
+    "line": "bff23ef456bb1eb8b98fce94",
+    "len": 127,
+    "sha": "1e5287dccef09cf645dc437b"
+   },
+   "new": [
+    [
+     0,
+     125
+    ],
+    "    {   /* mpbuild: run.ini PAD_PROFILE (MP_PAD_LAYOUT) */\n        extern void mpPadProfileApply(int slot);\n        mpPadProfileApply(",
+    [
+     27,
+     31
+    ],
+    ");\n    }\n}\n"
+   ],
+   "note": "mpbuild: a pad that connects gets the layout run.ini's PAD_PROFILE names."
+  },
+  {
+   "file": "6b97827d3bc4836cd7ed552a",
+   "at": {
+    "line": "517458869dd13e610ff28675",
+    "len": 117,
+    "sha": "e0a5b4f0f5c3f920d7ecce43"
+   },
+   "new": [
+    [
+     0,
+     117
+    ],
+    "\n/* mpbuild: MP_PAD_LAYOUT=<",
+    [
+     28,
+     34
+    ],
+    " ",
+    [
+     78,
+     82
+    ],
+    "> (run.sh sets it from run.ini's PAD_PROFILE). Each pad ",
+    [
+     90,
+     94
+    ],
+    "\n * takes that ",
+    [
+     28,
+     34
+    ],
+    " the first time a pad opens in it this run, through portInputLayoutApply as the\n * menu does (bindings, control class, saved choice). Later changes in the menu stay for the run. */\nvoid mpPadProfileApply(",
+    [
+     85,
+     88
+    ],
+    " ",
+    [
+     90,
+     94
+    ],
+    ")\n{\n    static ",
+    [
+     85,
+     88
+    ],
+    " done[INPUT_MAX_PADS];\n    const char *want = SDL_getenv(\"MP_PAD_LAYOUT\");\n    s32 n, i, dev;\n\n    if (want == NULL || want[0] == '\\0' || ",
+    [
+     90,
+     94
+    ],
+    " < 0 || ",
+    [
+     90,
+     94
+    ],
+    " >= INPUT_MAX_PADS || done[",
+    [
+     90,
+     94
+    ],
+    "])\n    {\n        ",
+    [
+     105,
+     111
+    ],
+    ";\n    }\n    done[",
+    [
+     90,
+     94
+    ],
+    "] = 1;\n    n = portInputLayoutCount();\n    for (i = 0; i < n; i++)\n    {\n        if (SDL_strcmp(",
+    [
+     65,
+     74
+    ],
+    "[i].",
+    [
+     78,
+     82
+    ],
+    ", want) == 0)\n        {\n            break;\n        }\n    }\n    if (i >= n)\n    {\n        ",
+    [
+     4,
+     15
+    ],
+    "(\"ge: ",
+    [
+     21,
+     26
+    ],
+    ": MP_PAD_LAYOUT '%s' is not in gamecontrollerdefault.txt\\n\", want);\n        ",
+    [
+     105,
+     111
+    ],
+    ";\n    }\n    for (dev = 1; dev <= INPUT_MAX_PADS; dev++)\n    {\n        if (portInputDeviceSlot(dev) == ",
+    [
+     90,
+     94
+    ],
+    ")\n        {\n            portInputLayoutApply(dev, i);\n            ",
+    [
+     105,
+     111
+    ],
+    ";\n        }\n    }\n}\n"
+   ],
+   "note": "mpbuild: MP_PAD_LAYOUT applies a named layout to each pad as it connects."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "d11c53c85c20c24c2e433f5f",
+    "len": 153,
+    "sha": "92461b0fe2df821f8cf18bac"
+   },
+   "new": [
+    [
+     0,
+     105
+    ],
+    "mp_vid_count = mp_vid0; mp_vid_floats = ",
+    [
+     71,
+     82
+    ],
+    "; /* mpbuild: vertex reuse (",
+    [
+     126,
+     129
+    ],
+    " batch without it) */\n        ",
+    [
+     105,
+     153
+    ]
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "261f3c72e47b805e2c80601b",
+   "at": {
+    "line": "900d813a7c09b2af2f29413b",
+    "len": 82,
+    "sha": "173649a86cb3530b93b264c5"
+   },
+   "new": [
+    [
+     0,
+     80
+    ],
+    "    mp_vid[0] = 0; mp_vid[1] = 1; mp_vid[2] = 2; mp_vid_count = 3; /* mpbuild: vertex reuse: it alone */\n    }\n"
+   ],
+   "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  }
+ ]
+}
