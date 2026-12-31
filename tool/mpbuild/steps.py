@@ -20,6 +20,15 @@ PORT_DIR = "midaspinedra"          # folder below /media/fat
 SETUP_NAME = "midaspinedra_setup.sh"
 SETTINGS_NAME = "midaspinedra_settings.sh"   # the settings menu (tool/mpbuild/settings.sh)
 MENU_DIR = "/media/fat/_Pinedra Ports"
+SHORTCUT = "GE (Midas)"            # the menu entry's name
+# The game's names for the buttons in MiSTer's button dialog (OSD, Define buttons), in MiSTer's
+# order A, B, X, Y, L, R, Select, Start, L2, R2, L3, R3: the N64 layout of the "n64" pad profile
+# (tool/mpbuild/mister_layouts.txt). "-" leaves a button out of the dialog. The SDK's setup.sh
+# writes them into an arcade-kind menu entry (.mra), which is where MiSTer takes button names
+# from (SDK docs/08-shipping.md, "The game's names for the buttons"). MiSTer always asks for the
+# right stick.
+BUTTON_NAMES = ("A", "B", "C-Left", "C-Up", "L", "R", "-", "Start", "Z", "Z", "C-Down", "C-Right")
+MISTER_BUTTONS = ("A", "B", "X", "Y", "L", "R", "Select", "Start", "L2", "R2", "L3", "R3")
 ARM_FLAGS = "-mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -ffp-contract=off"
 
 
@@ -124,6 +133,54 @@ def _copy_overlay(base, src):
             dst = os.path.join(src, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(os.path.join(root, f), dst)
+
+
+def button_names():
+    """The SHORTCUTS names part: twelve names, MiSTer's order (see BUTTON_NAMES)."""
+    if len(BUTTON_NAMES) != len(MISTER_BUTTONS):
+        raise RuntimeError("BUTTON_NAMES needs %d names" % len(MISTER_BUTTONS))
+    for n in BUTTON_NAMES:
+        if not n or len(n) > 31 or any(c in n for c in ',"&<>|'):
+            raise RuntimeError("button name not allowed by the SDK's setup: %r" % n)
+    return ",".join(BUTTON_NAMES)
+
+
+def core_copy():
+    """Where the SDK's setup copies the core for the arcade-kind entry (relative to /media/fat):
+    the folder "cores" of the menu folder, under the core's own file name."""
+    top = MENU_DIR[len("/media/fat/"):].split("/")[0]
+    return "%s/cores/%s.rbf" % (top, PORT_NAME)
+
+
+def setup_script(sdk_setup):
+    """The SDK's standalone/setup.sh with this port's settings: its folder, core, menu folder and
+    entry (with the game's button names), plus the preset controller maps."""
+    setup = sdk_setup.split("\n")
+    repl = {
+        "PORT_DIR=": "PORT_DIR=/media/fat/%s" % PORT_DIR,
+        "CORE=": 'CORE="%s/core/%s"' % (PORT_DIR, PORT_NAME),
+        "MENU_DIR=": 'MENU_DIR="%s"' % MENU_DIR,
+        "SHORTCUTS=": 'SHORTCUTS=("%s|%s|%s")' % (SHORTCUT, PORT_NAME, button_names()),
+    }
+    done = set()
+    for i, line in enumerate(setup):
+        for k, v in repl.items():
+            if line.startswith(k) and k not in done:
+                setup[i] = v
+                done.add(k)
+    if len(done) != len(repl):
+        raise RuntimeError("the SDK's setup.sh lacks %s" % ", ".join(sorted(set(repl) - done)))
+    at = next(i for i, line in enumerate(setup) if line.startswith('mkdir -p "$MENU_DIR"'))
+    setup[at:at] = [
+        "# MidasPinedra: preset controller maps for pads that have none yet (a player's own map stays)",
+        'if [ -d "$PORT_DIR/inputs" ]; then',
+        '    mkdir -p /media/fat/config/inputs',
+        '    for m in "$PORT_DIR"/inputs/*.map; do',
+        '        [ -f "$m" ] && [ ! -e "/media/fat/config/inputs/${m##*/}" ] && cp "$m" /media/fat/config/inputs/',
+        '    done',
+        'fi',
+    ]
+    return "\n".join(setup)
 
 
 def _write_exec(path, text):
@@ -281,28 +338,8 @@ def package(out, exe, src, rom_z64, log=print):
     shutil.copy2(os.path.join(sdk, "standalone", "launcher.sh"), os.path.join(port, "launcher.sh"))
     with open(os.path.join(port, "launcher.txt"), "w") as f:
         f.write("%s|run.sh\n" % PORT_NAME)
-    setup = open(os.path.join(sdk, "standalone", "setup.sh")).read().split("\n")
-    repl = {
-        "PORT_DIR=": "PORT_DIR=/media/fat/%s" % PORT_DIR,
-        "CORE=": 'CORE="%s/core/%s"' % (PORT_DIR, PORT_NAME),
-        "MENU_DIR=": 'MENU_DIR="%s"' % MENU_DIR,
-        "SHORTCUTS=": 'SHORTCUTS=("GE (Midas)|%s")' % PORT_NAME,
-    }
-    for i, line in enumerate(setup):
-        for k, v in repl.items():
-            if line.startswith(k):
-                setup[i] = v
-    at = next(i for i, line in enumerate(setup) if line.startswith('mkdir -p "$MENU_DIR"'))
-    setup[at:at] = [
-        "# MidasPinedra: preset controller maps for pads that have none yet (a player's own map stays)",
-        'if [ -d "$PORT_DIR/inputs" ]; then',
-        '    mkdir -p /media/fat/config/inputs',
-        '    for m in "$PORT_DIR"/inputs/*.map; do',
-        '        [ -f "$m" ] && [ ! -e "/media/fat/config/inputs/${m##*/}" ] && cp "$m" /media/fat/config/inputs/',
-        '    done',
-        'fi',
-    ]
-    _write_exec(os.path.join(out, "Scripts", SETUP_NAME), "\n".join(setup))
+    setup = setup_script(open(os.path.join(sdk, "standalone", "setup.sh")).read())
+    _write_exec(os.path.join(out, "Scripts", SETUP_NAME), setup)
     settings = open(os.path.join(REPO, "tool", "mpbuild", "settings.sh")).read().split("\n")
     settings = ["PORT_DIR=/media/fat/%s" % PORT_DIR if l.startswith("PORT_DIR=") else l for l in settings]
     _write_exec(os.path.join(out, "Scripts", SETTINGS_NAME), "\n".join(settings))

@@ -3350,6 +3350,47 @@
     "    mp_vid[0] = 0; mp_vid[1] = 1; mp_vid[2] = 2; mp_vid_count = 3; /* mpbuild: vertex reuse: it alone */\n    }\n"
    ],
    "note": "Vertex reuse (gfx_pinedra.cpp's dedup): fast3d writes every triangle's three vertices out in full, ~21 floats each, and the backend then hashed and compared them to find the shared ones again (about 4% of the main thread on an outdoor stage). A vertex is now written once per run of adjacent triangle commands and copied after that, and the backend is handed which vertex each one copies. Correctness rests on the invalidation: any other command, a state recompute, a flush, a rewind, a capture."
+  },
+  {
+   "file": "6c05b9cf9d83fd6859f9ebd0",
+   "at": {
+    "line": "e642bac1a199849413a735dc",
+    "len": 68,
+    "sha": "26d3efd90863892157068476"
+   },
+   "new": [
+    [
+     0,
+     68
+    ],
+    "        { /* mpbuild: pace to the screen's refreshes (overlay port/src/mp_refresh.c, MP_REFRESHWAIT): wait\n           * until a set time before a refresh, so the pads are read as late as the frame can still make\n           * it; the timer below paces only while the driver doesn't know the refreshes. */\n            extern int portRefreshWait(long long tickhz);\n            if (portRefreshWait((long long) portTickHz())) {\n                goto pace_done;\n            }\n        }\n"
+   ],
+   "note": "mpbuild: the pump waits for the screen's refresh (Pinedra's pnd_gl_wait_before_refresh) instead of its 60.00 Hz timer, just before the game reads the pads (MP_REFRESHWAIT, overlay port/src/mp_refresh.c)."
+  },
+  {
+   "file": "6f3fee7ea1574cf8449a6c33",
+   "at": {
+    "line": "b7404642c7e8daa3a6c07fe5",
+    "len": 69,
+    "sha": "4981ad74c99412ac305fe0d0"
+   },
+   "new": [
+    [
+     0,
+     8
+    ],
+    "!portRefreshBeforeSwap() && ",
+    [
+     8,
+     25
+    ],
+    " /* mpbuild: the refresh wait paces (port/src/mp_refresh.c): swap at once */",
+    [
+     25,
+     69
+    ]
+   ],
+   "note": "mpbuild: the frame limiter stands aside while the refresh wait paces the frames, so a finished frame is swapped at once (MP_REFRESHWAIT)."
   }
  ]
 }

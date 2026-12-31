@@ -12,7 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 
-from .steps import PORT_DIR, SETTINGS_NAME, SETUP_NAME
+from .steps import PORT_DIR, PORT_NAME, SETTINGS_NAME, SETUP_NAME, core_copy
 
 KEEP = ["midas.ini", "run.ini", "Data/Saves", "Data/Profiles", "Data/WeaponSets", "Data/MatchSettings",
         "Data/Devices", "gamecontrolleruser.txt"]
@@ -94,4 +94,11 @@ def deploy(out, host, log=print):
     if bad:
         raise RuntimeError("files differ on the board after copying: %s" % ", ".join(sorted(bad)[:10]))
     log("  %d files verified (md5) in %s" % (len(want), d))
+    # the copy of the core that the menu entry with the button names loads (steps.core_copy): the
+    # same as the new core, if the setup script has made one
+    copy = shlex.quote("/media/fat/" + core_copy())
+    new = shlex.quote("%s/core/%s.rbf" % (d, PORT_NAME))
+    if r.run("if [ -f %s ]; then cp %s %s.new && mv -f %s.new %s && sync && echo updated; fi" % (
+            copy, new, copy, copy, copy)).strip() == "updated":
+        log("  updated the menu entry's copy of the core: /media/fat/%s" % core_copy())
     return r

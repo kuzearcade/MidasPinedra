@@ -24,9 +24,9 @@ TOOLS = {
         "dir": "x86-i686--glibc--bleeding-edge-2020.08-1",
     },
     "sdk": {
-        "url": "https://github.com/catallo/pinedra-gpu/releases/download/driver-v0.5.83/pinedra-sdk-0.5.83.tar.gz",
-        "sha256": "f37753026ac2592432eeea56f752f6b5e0760d560e8cd40e52c2e4de7b269b8d",
-        "dir": "pinedra-sdk-0.5.83",
+        "url": "https://github.com/catallo/pinedra-gpu/releases/download/driver-v0.5.89/pinedra-sdk-0.5.89.tar.gz",
+        "sha256": "cc0fa74c300c74f23678536c1192df1fd9d648b1175fb95893535c7426a638d7",
+        "dir": "pinedra-sdk-0.5.89",
     },
 }
 

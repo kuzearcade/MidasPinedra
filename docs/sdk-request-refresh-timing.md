@@ -1,5 +1,19 @@
 # Request: refresh timing from the driver
 
+> **Answered and implemented (2026-12-30).** The Pinedra developer added all three calls in SDK
+> 0.5.89 ([issue #1](https://github.com/kuzearcade/MidasPinedra/issues/1),
+> [release](https://github.com/catallo/pinedra-gpu/releases/tag/driver-v0.5.89)):
+> `pnd_gl_refresh_info` with the signature below, `pnd_gl_frame_info` (swap, finished and shown times,
+> for measuring), and `pnd_gl_wait_before_refresh`, the one meant for a released game. The port now
+> pins SDK 0.5.89 and paces with the wait, just before the pad read, at swap interval 0, with a wait
+> that follows the game's frame time (`overlay/port/src/mp_refresh.c`). Press to screen went from a
+> mean of 40.3 ms (33 or 50 ms) to 34.6 ms (33 ms, 90th percentile 33.8) at unchanged frame rates:
+> [performance.md, "Input delay"](performance.md#input-delay). On the side question: the GPU can't
+> start drawing pixels before the swap; it sorts the triangles while the frame is built, but needs
+> the whole frame first.
+>
+> The request as sent follows.
+
 To: the Pinedra SDK developers
 From: the MidasPinedra port (Project Midas on Pinedra, SDK 0.5.83)
 Date: 2026-12-29

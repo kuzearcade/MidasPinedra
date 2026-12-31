@@ -79,6 +79,8 @@ function(mp_fixup)
     endif()
     set_property(TARGET ge PROPERTY SOURCES "${srcs}")
     target_link_options(ge PRIVATE -Wl,--wrap=portHitchSimSpan)
+    # saves go to the SD card when written (overlay port/src/mp_savesync.c)
+    target_link_options(ge PRIVATE -Wl,--wrap=fclose -Wl,--wrap=rename)
     if(GE_VIDEO)   # the per-frame hook (MP_FRAMES) exists only where frames are presented
         target_link_options(ge PRIVATE -Wl,--wrap=portHitchFrame)
     endif()

@@ -1,5 +1,18 @@
 # Request: a port's own button names in MiSTer's mapping screen
 
+> **Answered and implemented (2026-12-30).** The SDK has had this since 0.5.85
+> ([issue #1](https://github.com/kuzearcade/MidasPinedra/issues/1); SDK `docs/08-shipping.md`, "The
+> game's names for the buttons"): the names go as a third part of the game's line in the setup
+> script's `SHORTCUTS`, in the order asked for below, and `-` leaves a button out. The setup then
+> writes an arcade-kind menu entry (`.mra`), which is where MiSTer takes button names from, and copies
+> the core to the menu folder's `cores` folder. The right stick can't be left out: MiSTer's main
+> program asks for it (ask 2 is not possible). The port pins SDK 0.5.89 and passes
+> `A,B,C-Left,C-Up,L,R,-,Start,Z,Z,C-Down,C-Right` (R2 is named Z as well, so the dual-stick profile keeps fire on R2) (`tool/mpbuild/steps.py`, `BUTTON_NAMES`).
+> `run.sh` and `mpbuild deploy` keep the core copy current. The preset map for the raphnet adapter
+> (ask 3) stays.
+>
+> The request as sent follows.
+
 To: the Pinedra SDK developers
 From: the MidasPinedra port (Project Midas on Pinedra, SDK 0.5.83)
 Date: 2026-12-29

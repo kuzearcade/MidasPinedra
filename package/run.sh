@@ -14,6 +14,15 @@ export PND_MODE="${PND_MODE:-640x480}"
 # steady 60 fps needs.
 export PND_CPU_MHZ="${PND_CPU_MHZ:-1000}"
 
+# The menu entry with the game's button names (an arcade-kind .mra the setup script writes) loads a
+# copy of the core from "_Pinedra Ports/cores", where MiSTer looks for such an entry's core. Keep the
+# copy the same as this port's core, so that an update reaches it (from the next start on; until then
+# the new driver runs on the older core, which it supports).
+C="/media/fat/_Pinedra Ports/cores/MidasPinedra.rbf"
+if [ -f "$C" ] && ! cmp -s core/MidasPinedra.rbf "$C"; then
+    cp core/MidasPinedra.rbf "$C.new" && mv -f "$C.new" "$C"
+fi
+
 # Preset controller maps for pads that have none yet (also done by the setup script); a player's
 # own map stays. MiSTer reads them at the next start of the game.
 if [ -d inputs ]; then

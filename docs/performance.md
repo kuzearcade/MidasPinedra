@@ -86,6 +86,61 @@ driver.
 This is the clock to set in `run.ini` for boards that can't run at 1000 MHz. Every level runs and plays correctly,
 but heavy scenes run below 60 fps. There is no 60 fps target at this clock.
 
+## Input delay
+
+Since SDK 0.5.89 the game paces itself to the screen's refreshes (`overlay/port/src/mp_refresh.c`).
+Once a tick, where the pump used to sleep on its 60.00 Hz timer, it calls the driver's
+`pnd_gl_wait_before_refresh(usec)`; the game reads the pads right after it; the frame limiter
+stands aside and every swap interval the game asks for becomes 0, so the frame is swapped as soon as
+it is built and shown at the first refresh after the GPU has drawn it. Before, the limiter slept
+between drawing and the swap (3-9 ms a frame in light scenes), with input that was already old, and
+its 60.00 Hz drifted against a 59.94/59.97 Hz screen.
+
+**The wait** (`MP_REFRESHWAIT=auto`, the default). With swap interval 0 a frame is shown at the first
+refresh after it is done. A wait that is too short makes frames late; one that is much too long
+makes quick frames land before the refresh one earlier. Either way, frames that land now on one side
+of a refresh and now on the other replace their neighbours: one frame is skipped and one shown
+twice. The time from the pump to the GPU being done (R) spreads over more than one refresh in this
+game (about 9 ms in light views, 30 in heavy ones), so no fixed wait suits every scene. Measured
+with `MP_FRAMEINFO=2` (stage 33, 1000 MHz; `pnd_gl_frame_info` for every frame):
+
+| Fixed wait | Frames shown a refresh late | Frames not shown at all |
+|---|---|---|
+| 23 ms | 94 of 600 in the steady part | 11 in 2,000 |
+| 27 ms | 65 of 600 | 28 in 2,000, mostly light frames done just before the refresh one earlier |
+| 31 ms | 54 of 600 | 21 in 2,000 |
+
+So the wait follows the game: every 8 frames it is set from the main thread's time from the pump
+to the swap over the last 64 frames, the third longest plus 14 ms (`MP_REFRESHGPU`: the GPU's time
+after the swap, 5.5 to 14 ms, 99 % within 12 ms), unless the quickest frames would then be done
+before the refresh one earlier; then halfway. It goes up when it is 0.5 ms short and down when it
+is 1.5 ms long, within 6 to 32 ms. While the driver doesn't know the refreshes (the first tenth of a
+second, a moment after a mode change, variable refresh) or they are far from 60 Hz, the old timer
+paces.
+
+**Results** (DE10-Nano, 1000 MHz, HDMI; new build unless noted):
+
+| | Old pacing | Refresh wait |
+|---|---|---|
+| `inputlag 30 0 pad hat`, stage 33, press to refresh: median / mean / 90th | 33.2 / 40.3 / 50.2 ms (SDK 0.5.83 build); 34.0 / 40.8 / 50.3 ms (`MP_REFRESHWAIT=0`) | 32.7 / 34.6 / 33.8 ms |
+| `MP_FRAMEINFO=2`, pump to the refresh that shows the frame, mean (stages 33 ×3, 22, 23) | 32.3-34.5, 31.9, 30.7 ms | 27.5-29.7, 28.4, 25.1 ms |
+| the same, 90th percentile | 37-45 ms | 27-32 ms |
+| Stage 41 (route, 70 s) | 51.8 fps | 51.9 fps |
+| Stage 35 / 37 (standing, 37 s) | 57.5 / 55.8 fps | 58.1 / 55.6 fps |
+| Stages 9, 20, 22-30, 32 (standing, 25 s each) | 59.7-59.8 fps (22, 23, 26) | 59.1-60.0 fps |
+| Skipped plus repeated refreshes, stage 33, about 25 s (3 runs each) | 28, 26, 9 | 37, 24, 17 |
+
+`inputlag` presses just after a refresh, so its samples sit on whole refreshes (33 or 50 ms before,
+33 ms now). For presses at random times add half a refresh (8.3 ms) and the 1 ms to the core's ring
+to the pump-to-refresh figures. The skipped and repeated refreshes come mostly from slow game frames
+(loading, hitches), which both pacings show; between runs of one build they vary by a factor of 3.
+`MP_FRAMES` intervals now follow the moment of each swap, which moves with the frame's work: they
+spread around 16.7 ms instead of sitting on it, so count drops from `MP_FRAMEINFO` instead.
+
+Checked with the refresh wait as well: 480p and 480i (core OSD, 31 kHz and 15 kHz), 240p
+(`PND_240P=1`), and 480i with the vertical sync following the analog output (a 16.674 ms refresh):
+all paced by the wait, 59-60 fps at stage 33.
+
 ## Measuring
 
 On the board, with the game started by `run.sh` (or by hand from `/media/fat/midaspinedra`):
@@ -98,6 +153,10 @@ GE_STAGE=<level id> GE_ROCSTATS=1 GE_HITCHMS=18 ./ProjectMidas 2>&1 | grep -E "p
 
 `MP_FRAMES=<file>` writes one line per presented frame at exit: tick, frame interval, gfx_run, swap
 and limiter wait, in microseconds. With the same seed and input, two builds compare frame by frame.
+`MP_FRAMEINFO=1` prints, every 600 frames and at exit, the time from the pump to the GPU being done
+and to the refresh that showed each frame, and how many frames were never shown
+(`pnd_gl_frame_info`, 3 to 5 % of a core: measuring only); `MP_FRAMEINFO=2` also writes every pump
+and frame to `/tmp/mp_frameinfo.txt`.
 `MP_PROF_CLOCK=wall` makes the `MP_PROF` sampler count waiting time too, and `MP_PROF_SCAN=1` names the first
 game function on the stack when the sample lands in a library.
 

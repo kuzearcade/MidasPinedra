@@ -607,7 +607,11 @@ static inline bool SDL_SetGPUSwapchainParameters(SDL_GPUDevice *d, SDL_Window *w
 /* ---- OpenGL ---- */
 #define SDL_GL_SetAttribute(a, v)           (SDL_GL_SetAttribute((a), (v)) == 0)
 #define SDL_GL_MakeCurrent(w, c)            (SDL_GL_MakeCurrent((w), (c)) == 0)
-#define SDL_GL_SetSwapInterval(i)           (SDL_GL_SetSwapInterval(i) == 0)
+/* mp_sdl3.c: 0 whatever is asked while the refresh wait paces the frames (port/src/mp_refresh.c) */
+bool mp3_GL_SetSwapInterval(int interval);
+int portRefreshWaitOn(void);       /* port/src/mp_refresh.c: the refresh wait paces the frames */
+int portRefreshBeforeSwap(void);   /* ... before each swap; 1: it paced the last pump (no frame limiter) */
+#define SDL_GL_SetSwapInterval(i)           mp3_GL_SetSwapInterval(i)
 #define SDL_GL_GetSwapInterval(p)           (*(p) = SDL_GL_GetSwapInterval(), true)
 #define SDL_GL_SwapWindow(w)                (SDL_GL_SwapWindow(w), true)
 #define SDL_GL_DestroyContext(c)            (SDL_GL_DeleteContext(c), true)

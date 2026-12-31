@@ -1313,6 +1313,19 @@ const char *mp3_GetAudioDeviceName(SDL_AudioDeviceID id)
     return NULL;
 }
 
+/* ---------------------------------------------------------------- OpenGL */
+
+/* With the refresh wait (port/src/mp_refresh.c, MP_REFRESHWAIT) the wait before the pad read paces the
+ * frames, and the swap must not wait for the vertical sync as well (docs/05-driver-calls.md of the
+ * SDK, "Less input delay"): every swap interval the game asks for becomes 0. */
+bool mp3_GL_SetSwapInterval(int interval)
+{
+    if (interval != 0 && portRefreshWaitOn()) {
+        interval = 0;
+    }
+    return (SDL_GL_SetSwapInterval)(interval) == 0;
+}
+
 /* ---------------------------------------------------------------- displays, windows */
 
 #define MP3_MAXDISPLAYS 8
